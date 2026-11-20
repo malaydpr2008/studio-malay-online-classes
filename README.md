@@ -1,9 +1,9 @@
 # Story Studio (`studio.malayonlineclasses.in`)
 
-A self-hosted, unified creative storytelling studio — built **Novel-first** (outlining, distraction-free writing, text-first Story Bible + visual galleries, conflict-free timeline continuity, publisher-ready exports), expanding to **Automated Comic Creation** (Slices `011`–`012`), with a clean deferred seam for **Film / Screenplay & Storyboards** (Slices `013`–`014`, ADR-0007) on the exact same shared core.
+A self-hosted, unified creative storytelling studio — built **Novel-first** (outlining, distraction-free writing, text-first Story Bible + visual galleries, conflict-free timeline continuity, publisher-ready exports), expanding to **Automated Comic Creation** (Slices `011`–`012`), with a fully designed deferred **Film / Screenplay, Breakdown, Stripboard & Storyboard Studio** (Slices `013`–`015`, ADR-0007) on the exact same shared core.
 
 ## Status
-- **Phase:** Architecture, constitution (v1.1.0), 6-agent team, and vertical slice roadmap complete (**Planning ✅**).
+- **Phase:** Architecture, constitution (v1.1.0), 7-agent team, and vertical slice roadmap complete (**Planning ✅**).
 - **Next:** Slice `000` — Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`).
 
 ## Architecture & Planning Docs
@@ -20,7 +20,8 @@ A self-hosted, unified creative storytelling studio — built **Novel-first** (o
 | [07 · UI & Information Architecture](docs/07-ui-and-information-architecture.md) | Routes, 3-pane studio shell, Light/Sepia/Dark tokens, typography, shortcuts |
 | [08 · Vertical Slice Roadmap](docs/08-slice-roadmap.md) | Dependency-ordered delivery plan (Slices `000`–`012`) |
 | [09 · Operations](docs/09-ops.md) | Shared `apps` VM deployment, `studio_db`, `/srv/hdd` backups, Cloudflare Tunnel, local `hc-gate` CI |
-| [10 · Agent Team Playbook](docs/10-agent-team.md) | 1 Lead Coordinator + 6 specialized subagents (Antigravity plugin + Claude Code mirror) |
+| [10 · Agent Team Playbook](docs/10-agent-team.md) | 1 Lead Coordinator + 7 specialized subagents (Antigravity plugin + Claude Code mirror) |
+| [11 · Film & Screenplay (Deferred Phase 3)](docs/11-film-and-screenplay.md) | Feature & Series scripts, Novel adapter, color-coded Breakdown, Stripboard/Call Sheets, Storyboard, Browser Animatic, AI Shot Prompts |
 | [ADRs](docs/adr/) | Architecture Decision Records (`0001`–`0007`) |
 
 ## Workflow

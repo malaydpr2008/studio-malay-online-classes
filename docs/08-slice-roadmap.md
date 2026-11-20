@@ -19,8 +19,9 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 | 010 | Collaboration & Multi-Writer Readiness | 005, 009 | ⬜ |
 | 011 | Comic Creator I — Finalized Prose Beat Extractor & Auto-Page Builder *(Final Phase)* | 005, 008 | ⬜ |
 | 012 | Comic Creator II — Visual Canvas Editor & High-Res Exports *(Final Phase)* | 011 | ⬜ |
-| 013 | Film & Screenplay I — Script Editor & Cast/Prop/Location Breakdown *(Future Phase 3)* | 004, 006 | ⏸ deferred (ADR-0007) |
-| 014 | Film & Screenplay II — Shot List & Visual Storyboard *(Future Phase 3)* | 005, 013 | ⏸ deferred (ADR-0007) |
+| 013 | Film I — Screenplay Editor, Series Structure & Novel-to-Screenplay Adapter *(Future Phase 3)* | 004, 006 | ⏸ deferred (ADR-0007) |
+| 014 | Film II — Color-Coded Script Breakdown, Look/State Continuity & Stripboard/Call Sheets *(Future Phase 3)* | 007, 013 | ⏸ deferred (ADR-0007) |
+| 015 | Film III — Shot List, Storyboard, In-Browser Animatic & AI Prompt Package *(Future Phase 3)* | 005, 014 | ⏸ deferred (ADR-0007) |
 
 ---
 
@@ -32,7 +33,7 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 
 ### 001 · Accounts, Auth & Private Project Workspace
 - **Goal:** The owner can sign in securely and create, open, edit metadata for, archive, or trash Novel/Series projects.
-- **Scope:** Custom `User` model, `django-allauth` headless (Email + Password, Google OAuth, TOTP 2FA), `ALLOW_SIGNUPS=false` default toggle, `/auth/login`, `/auth/mfa`, `/me` settings (theme, font, timezone); `Project` & `ProjectMember` (`owner|editor|illustrator|reader`) with strict backend queryset scoping & permission classes; Projects Dashboard (`/`) with create/open/archive/soft-delete; auto-creation of Book 1 + Chapter 1 + Scene 1 when creating a new novel project.
+- **Scope:** Custom `User` model, `django-allauth` headless (Email + Password, Google OAuth, TOTP 2FA), `ALLOW_SIGNUPS=false` default toggle, `/auth/login`, `/auth/mfa`, `/me` settings (theme, font, timezone); `Project` (including `enabled_modules`, default `["novel"]`, ready for `"comic"` and `"film"` without extra clicks) & `ProjectMember` (`owner|editor|illustrator|reader`) with strict backend queryset scoping & permission classes; Projects Dashboard (`/`) with create/open/archive/soft-delete; auto-creation of Book 1 + Chapter 1 + Scene 1 when `"novel"` is enabled.
 - **Acceptance:** Unauthenticated requests cannot access any project API or page; owner signs in, creates a novel project, opens it, and a second test user receives 403/404 on that project.
 
 ### 002 · Novel Hierarchy, Binder, Outliner & Corkboard
@@ -90,12 +91,17 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 - **Scope:** Interactive HTML5/SVG Comic Page Canvas Editor: page strip reorder/add/delete, 1-click template swap with art/bubble reflow, drag-drop Media Library image onto panel, pan/zoom crop editor, drag/resize/rotate speech/thought/shout/whisper/caption/SFX bubbles and draggable pointer tails, inline text editing with bundled Latin + Devanagari comic fonts; Celery server-side renderer (`Pillow` + `libraqm0` / `WeasyPrint`) exporting **300 DPI PDF**, **CBZ**, **PNG ZIP**, and pluggable **Vertical Webtoon Strip** PNGs.
 - **Acceptance:** Author edits panel crops and moves speech bubbles with English + Hindi/Devanagari dialogue on the canvas, saves, and downloads crisp PDF, CBZ, PNG, and Webtoon strip exports with properly shaped Devanagari text and zero bubble clipping.
 
-### 013 · Film & Screenplay I — Script Editor & Cast/Prop/Location Breakdown *(Future Phase 3, Deferred)*
-- **Goal:** Write standard screenplays inside the same Story Universe, reusing Characters, Locations, Props, and the Continuity Conflict Engine (ADR-0007).
-- **Scope:** `Screenplay → ScriptScene` (`INT./EXT.`, Location link, Time-of-Day), TipTap screenplay formatting (Slugline, Action, Character, Dialogue, Parenthetical, Transition), automatic Cast/Location/Prop Shooting Breakdown sheet, and Fountain / FDX / Unicode PDF screenplay exports.
-- **Acceptance:** A Story Universe can host both a novel and a screenplay sharing the same Story Bible and timeline continuity checks, exporting clean standard screenplay PDF/Fountain files.
+### 013 · Film I — Screenplay Editor, Series Structure & Novel-to-Screenplay Adapter *(Future Phase 3, Deferred)*
+- **Goal:** Write industry-standard feature films or multi-episode web series inside Story Studio — standalone or adapted from finalized Novel scenes — sharing the same Story Bible and Timeline (`docs/11-film-and-screenplay.md`).
+- **Scope:** `Production` (`feature|short|series`), `Season`, `Episode`, `ScriptScene` (`INT./EXT.`, Location autocomplete, Time-of-Day, `CONTINUOUS` flag, `estimated_eighths` 1/8th-page counter & `1 page ≈ 1 min` timer); TipTap Screenplay Editor (Slugline, Action, Character + extensions, Parenthetical, Dialogue, Dual Dialogue, Transition, fast Tab/Enter flow, Unicode + Devanagari support); `screenplay/adapter.py` converting finalized Novel scenes into draft `ScriptScene`s (leaving the Novel immutable); bidirectional Timeline sync; **Fountain (`.fountain`)**, **Final Draft (`.fdx`)**, and **WeasyPrint Screenplay PDF** exports.
+- **Acceptance:** Author creates a standalone 2-episode series OR adapts a finalized Novel chapter into a screenplay, syncs scenes to the Timeline, and exports valid `.fountain`, `.fdx`, and Devanagari-safe Screenplay PDF files.
 
-### 014 · Film & Screenplay II — Shot List & Visual Storyboard *(Future Phase 3, Deferred)*
-- **Goal:** Plan visual shots and storyboards directly from script scenes using the Shared Project Media Library.
-- **Scope:** Ordered `ShotCard` list per `ScriptScene` (shot size, camera movement, lens/audio notes, duration), drag-drop artwork from the Shared Media Library, timeline pacing preview, and printable Storyboard PDF export.
-- **Acceptance:** Author attaches concept/storyboard frames to shots in a script scene and exports a clean printable storyboard PDF.
+### 014 · Film II — Color-Coded Script Breakdown, Look/State Continuity & Stripboard/Call Sheets *(Future Phase 3, Deferred)*
+- **Goal:** Turn any script into a real pre-production plan with department breakdowns, wardrobe/injury continuity across out-of-order shooting days, Stripboard scheduling, DOOD, and Call Sheets.
+- **Scope:** `BreakdownTag` color-coded tagging (Cast Red, Props Purple, Wardrobe, Makeup/Hair, Extras Yellow, SFX Blue, VFX Green, Stunts Orange, Vehicles, Sound) linked to Story Bible entities; `CharacterLook` presets + `EventParticipant.look_id`/`state_tags` + **Continuity Rule 6 (`state_continuity`)** detecting abrupt look/injury jumps across continuous story scenes; `ShootingDay` & `StripItem` drag-drop **Stripboard** (White/Yellow/Blue/Green strips grouped by Location & Day/Night decoupled from Story Order); auto-generated **Day-out-of-Days (DOOD)** cast grid, **Daily Call Sheet PDF**, and **Out-of-Order Shooting Continuity Sheet**.
+- **Acceptance:** Tagging script elements updates department reports; moving scenes into out-of-order Shooting Days generates accurate DOOD + Call Sheet PDFs; an unexplained costume/injury jump across `CONTINUOUS` scenes triggers Continuity Rule 6 while prose-only projects see zero noise.
+
+### 015 · Film III — Shot List, Storyboard, In-Browser Animatic & AI Prompt Package *(Future Phase 3, Deferred)*
+- **Goal:** Plan visual shots and storyboards using the Shared Media Library, preview pacing via a Cloudflare-safe in-browser Animatic, and export structured crew/AI shot packages at ₹0 cost.
+- **Scope:** `ShotCard` (`shot_number`, `shot_size`, `camera_angle`, `camera_movement`, `lens_mm`, `axis_note`, `lighting_note`, `audio_dialogue_cue`, `duration_seconds`, linked `MediaAsset` frame); Visual Storyboard grid + printable **Storyboard PDF**; **In-Browser Timed Storyboard Animatic Player** (100% client-side HTML5 `<canvas>` over existing private WebP frames with burnt-in subtitles, optional local audio file drop or browser Web Speech API preview, and client-side `.webm` download — **zero server video hosting/streaming or ffmpeg**); **Crew / AI Video Prompt Shot-Package Export** (JSON + Markdown per shot combining camera spec, location atmosphere, character look/state, and reference asset names).
+- **Acceptance:** Author builds a 6-shot storyboard from Shared Media Library frames, plays the timed Animatic in-browser with subtitles + local audio/TTS preview, downloads a clean `.webm` locally without any server video traffic, and exports both Storyboard PDF and JSON/Markdown Shot Package.

@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
 - Version change: template → 1.0.0 (initial ratification, 2026-11-20)
-- Amendment 1.1.0 (2026-11-20, ADR-0007): Standardized public subdomain and runtime identifiers to `studio.malayonlineclasses.in` (**Story Studio**, `studio_db`, `studio-prod`) and reserved a clean deferred module seam for future Film / Screenplay & Storyboard slices (`013`–`014`) sharing the same Project, Story Bible, Media Library, and Timeline Continuity Engine.
+- Amendment 1.1.0 (2026-11-20, ADR-0007): Standardized public subdomain and runtime identifiers to `studio.malayonlineclasses.in` (**Story Studio**, `studio_db`, `studio-prod`) and documented the deferred Film / Screenplay, Breakdown, Stripboard, Storyboard & Browser Animatic module (`docs/11-film-and-screenplay.md`, Slices `013`–`015`) sharing the same Project, Story Bible, Media Library, and Timeline Continuity Engine.
 - Principles added: I–IX (tailored for studio.malayonlineclasses.in)
 - Sections added: Technology & Platform Constraints; Development Workflow & Quality Gates; Governance
 - Dependent docs: GEMINI.md, CLAUDE.md, docs/00-vision.md through docs/10-agent-team.md, docs/adr/0007

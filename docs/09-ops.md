@@ -1,0 +1,59 @@
+# 09 · Self-Hosted Operations & `home-cloud` Integration
+
+Novel Studio is built to run reliably on the owner's Ubuntu 26.04 `home-cloud` server alongside live `https://malayonlineclasses.in` at **₹0/month**, while staying 100% portable to any standard Linux/Docker host (including AWS).
+
+## 1. Production Placement on `home-cloud`
+Per the owner's decision (2026-11-20), `novel.malayonlineclasses.in` shares the existing Incus **`apps` VM** (`10.10.0.10`, 6 vCPU, 12 GiB RAM) as a completely separate Docker Compose stack (`novel-prod`):
+
+| Resource | `malay-online-classes` (existing) | `novel-malay-online-classes` (new) | Isolation Guarantee |
+|---|---|---|---|
+| Compose project | `moc-prod` (`/srv/moc/app`) | `novel-prod` (`/srv/novel/app`) | Separate containers, images, and networks; restarting `novel-prod` never touches `moc-prod` |
+| Secrets file (mode 600) | `/etc/moc/prod.env` | `/etc/novel/prod.env` | Completely separate credentials & Django `SECRET_KEY` |
+| PostgreSQL 17 (host `10.10.0.1:5432`) | DB `malay_online_classes_db`, user `malay_online_classes_user` | DB `novel_db`, user `novel_user` (no superuser/CREATEDB, SSL required, `scram-sha-256`) | Least-privilege DB separation; neither app can read the other's database |
+| HDD Storage | `/srv/hdd/media/malay-online-classes/` | `/srv/hdd/media/novel-malay-online-classes/` | Dedicated virtiofs share + separate `restic` backup path |
+| Public Hostname | `malayonlineclasses.in` → `moc-caddy:80` | `novel.malayonlineclasses.in` → `novel-caddy:80` | Routed over a tiny shared edge Docker network (`hc-edge-net`) attached to the existing `cloudflared` tunnel (`moc-prod`) |
+
+### Cloudflare Tunnel & DNS Update (`home-cloud/infra/edge/edge.json`)
+When Slice 009 goes live, `home-cloud` adds:
+1. Tunnel ingress rule: `{"hostname": "novel.malayonlineclasses.in", "service": "http://novel-caddy:80"}` (before the final `http_status:404` catch-all).
+2. Proxied CNAME DNS record: `novel.malayonlineclasses.in` → `@tunnel`.
+3. Cloudflare cache rule: bypass `/api/*`, `/_allauth/*`, and `/internal-media/*` on `novel.malayonlineclasses.in`; cache only `/_next/static/*`.
+
+## 2. Backups & Disaster Recovery (Zero Data Loss)
+Because `novel_db` runs on the host's native PostgreSQL 17 and artwork lives on `/srv/hdd/media/novel-malay-online-classes/`:
+- **Database:** Automatically included in **`pgBackRest`** continuous WAL archiving (point-in-time recovery to the minute!) AND added to the nightly `pg_dump` manifest + encrypted `restic` archive (7 daily / 4 weekly / 6 monthly).
+- **Media & Artwork:** `/srv/hdd/media/novel-malay-online-classes/` added to the nightly encrypted `restic` backup job.
+- **Monthly Restore Drill:** `novel-malay-online-classes` supplies `scripts/prod/restore-check.sh` to verify restored row counts (`projects`, `scenes`, `characters`, `timeline_events`, `media_assets`) into `novel_restore_test`.
+- **In-App Portability:** Users can also trigger a Full Project Portable ZIP (JSON + originals) anytime from `/projects/[slug]/exports`.
+
+## 3. Local Development & Zero-Minute Local CI on This PC
+The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv` installed directly on the host OS. Therefore:
+
+### A. Day-to-Day Development (`novel-dev` Incus VM — Slice 000)
+- A dedicated lightweight Incus VM (`novel-dev`, e.g., 4 vCPU, 4 GiB RAM on `br-ci` or a dev bridge, mount-sharing `/home/malay-dixit/AI_Lab/novel-malay-online-classes`) runs Docker Compose (`compose.dev.yml`) with hot-reloading Next.js, Django, local Postgres 17, Redis, and Mailpit.
+- Keeps the Ubuntu production host 100% clean and gives < 5 second fast feedback (`just lint`, `just test`, `just typecheck`) while coding!
+- Stopped automatically when not coding so it consumes 0 RAM during idle/production hours.
+
+### B. Full CI & Deploy Gate (`just gate` via Multi-Repo `hc-gate` — 0 GitHub Minutes!)
+- `home-cloud/infra/gate/bin/hc-gate` is extended in Slice 000 from single-repo hardcoded `malay-online-classes` to a clean multi-repo config (`/etc/home-cloud/gate-repos.json` supporting both `malay-online-classes` and `novel-malay-online-classes`).
+- Both repos share the **exact same single-run lock** (`/run/home-cloud-gate.lock`), **`ci-base` VM image**, **`br-ci` strict firewall** (internet only — blocks host, LAN, `apps` VM, and PostgreSQL!), and **lowest CPU/disk priority** (`4 vCPU`, `7 GiB`).
+- `just gate` inside `novel-malay-online-classes` runs every check in one pinned toolbox (`infra/docker/gate/Dockerfile`):
+  1. API lint & format (`ruff check`, `ruff format --check`)
+  2. API static types (`mypy`)
+  3. Django migrations check (`makemigrations --check --dry-run`)
+  4. API & Continuity Engine tests (`pytest` — including Devanagari PDF/image rendering with `REQUIRE_RAQM=true`)
+  5. OpenAPI schema validation (`spectacular --validate --fail-on-warn`) & generated TS client freshness (`git diff --exit-code packages/api-client`)
+  6. Web lint (`eslint` incl. `jsx-a11y`), format (`prettier`), TypeScript (`typecheck`), unit tests (`vitest` incl. AA token contrast)
+  7. Next.js production build (`pnpm --filter web build`)
+  8. Playwright E2E smoke & feature suite against `compose.ci.yml` (`Caddyfile.prod` + real headers/CSP!)
+- After `hc-gate` finishes a PR branch check, `gh` posts the `ci/local-gate` commit status + summary directly onto GitHub — **0 GitHub Actions minutes consumed**.
+
+## 4. Monitoring & Alerts (`hc-watch`)
+Once Slice 009 launches, `home-cloud/infra/watch/` adds lightweight health checks for `https://novel.malayonlineclasses.in/healthz` and `/api/v1/health/`, sending Telegram alerts on sustained outage alongside `malayonlineclasses.in`.
+
+## 5. Security Checklist (Every Production Deploy)
+- `DJANGO_SETTINGS_MODULE=config.settings.prod` refuses `DEBUG=True`, weak `SECRET_KEY`, missing `DATABASE_URL` SSL, or test email hosts.
+- `ALLOW_SIGNUPS=false` by default until the owner deliberately enables multi-writer registration.
+- Strict CSP in `Caddyfile.prod` (no `unsafe-eval`, scoped image/font origins).
+- All media served strictly behind Django auth + Caddy `X-Accel-Redirect`.
+- Zero secrets committed to git; `.env.prod.example` documents every required variable without values.

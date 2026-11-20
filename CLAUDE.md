@@ -1,33 +1,48 @@
-# Novel App (`novel.malayonlineclasses.in`) — Agent Guide (Claude Code)
+# Novel Studio (`novel.malayonlineclasses.in`) — Agent Guide (Claude Code)
 
-Subdomain application for `https://novel.malayonlineclasses.in` (`malaydpr2008/novel-malay-online-classes`), developed on the home Ubuntu 26.04 server alongside `home-cloud` and `malay-online-classes`.
+Self-hosted professional novel-writing, Story Bible + visual galleries, timeline continuity engine, and comic-creation studio (`malaydpr2008/novel-malay-online-classes`), developed on the home Ubuntu 26.04 server alongside `home-cloud` and `malay-online-classes`.
 
-The project constitution lives at `.specify/memory/constitution.md` (to be finalized during planning) and wins over everything else. Keep `CLAUDE.md` and `GEMINI.md` in sync.
+The project constitution lives at `.specify/memory/constitution.md` (v1.0.0) and wins over everything else. Keep `CLAUDE.md` and `GEMINI.md` (strictly under 24 KB) in sync.
+
+## Stack
+- **Frontend (`apps/web`):** Next.js 16 (App Router, TS strict), Tailwind v4 design tokens (Light/Sepia/Dark, WCAG 2.2 AA), TipTap/ProseMirror, TanStack Query, HTML5/SVG canvas (Timeline Swimlanes & Comic Editor). English UI; full Unicode + Devanagari prose/comic support.
+- **Backend (`apps/api`):** Python 3.13, Django 5.2 + DRF + `drf-spectacular` + `django-allauth` headless (Email, Google OAuth, TOTP 2FA; `ALLOW_SIGNUPS=false` default) + Celery/Redis. No Wagtail.
+- **Client (`packages/api-client`):** Generated from OpenAPI (`just gen-client`). Never hand-edit.
+- **Data & Storage:** Native host PostgreSQL 17 (`novel_db`, role `novel_user`, `en_US.UTF-8`), private media on `/srv/hdd/media/novel-malay-online-classes/` served strictly via Django auth + Caddy `X-Accel-Redirect`.
+- **Hosting:** Isolated Docker Compose stack (`novel-prod`, target ≤ 1.5 GiB steady-state) inside `home-cloud`'s shared `apps` VM (`10.10.0.10`), routed through the existing Cloudflare Tunnel (`novel.malayonlineclasses.in`).
 
 ## Current status (2026-11-20)
-- **Phase:** Repository & Spec Kit workflow initialized; ready for **Planning & Architecture**.
-- **Slice 0 (next after planning):** Walking skeleton + `just gate` + multi-repo `hc-gate` integration on `home-cloud` (proved green before Feature Slice 1).
+- **Architecture & Planning:** Complete (`docs/00`–`09`, ADRs `0001`–`0006`, Constitution v1.0.0).
+- **Next slice:** Slice `000` — Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`). Start with `/slice-kickoff 000`.
 
 ## Read before touching
 | Area | Doc |
 |---|---|
 | Constitution & non-negotiable rules | `.specify/memory/constitution.md` |
-| Architecture, domain, roadmap, ops | `docs/` (created during planning) |
-| Server infrastructure, Cloudflare Tunnel, PostgreSQL, `hc-gate` | `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md` |
+| Vision, personas & scope | `docs/00-vision.md` |
+| Architecture, stack, RAM budget | `docs/01-architecture.md` |
+| Hierarchy, Binder, Outliner, Corkboard, Editor | `docs/02-novel-writing-and-outliner.md` |
+| Database tables & relationships | `docs/03-domain-model.md` |
+| Story Bible entities & Shared Media Library | `docs/04-story-bible-and-galleries.md` |
+| Timeline Editor & Continuity Conflict Engine | `docs/05-timeline-and-continuity-engine.md` |
+| Comic Creator Studio (Final Phase, Slices 011–012) | `docs/06-comic-creator.md` |
+| Routes, 3-pane shell, design tokens, shortcuts | `docs/07-ui-and-information-architecture.md` |
+| Slice order & briefs (`bash scripts/slice-brief.sh NNN`) | `docs/08-slice-roadmap.md` |
+| Server ops, `home-cloud`, local CI (`hc-gate`) | `docs/09-ops.md`, `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md` |
+| Key technical choices | `docs/adr/` (`0001`–`0006`) |
 | Measured results / known issues | `specs/*/validation.md` |
 
 ## Workflow & Skills (automatic, don't wait to be asked)
-1. Work slice by slice with **GitHub Spec Kit**: specs live in `specs/NNN-name/`, branch = `NNN-name`. Open a PR to `main` and merge only after the local gate passes.
+1. Work slice by slice with **GitHub Spec Kit**: specs live in `specs/NNN-name/`, branch = `NNN-name`. Read only the single slice brief via `bash scripts/slice-brief.sh NNN`. Open a PR to `main` and merge only after `just gate` passes.
 2. Skills in `.claude/skills/` (mirrored in `.agents/skills/`):
-   - `/speckit-constitution`: establish or update `.specify/memory/constitution.md`.
-   - `/slice-kickoff NNN`: run `specify → clarify → plan → checklist → tasks → analyze`, wait for approval, then implement story by story.
+   - `/slice-kickoff NNN`: `specify → clarify → plan → checklist → tasks → analyze`, wait for approval, then implement story by story.
    - `/slice-wrapup`: `converge` → local gate (`just gate` / `hc-gate`) → `validation.md` → docs → PR → merge.
-   - `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-checklist`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`, `/speckit-converge`.
+   - `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-checklist`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`, `/speckit-converge`.
 
-## CI & Development Policy
-- **Local CI only (0 GitHub Actions minutes):** Do not rely on GitHub-hosted runners. Every check runs locally via `just gate` inside an isolated throwaway Incus VM (`ci-base` / `br-ci`) via `hc-gate`, sharing the server's single-run lock and low CPU/disk priority so live `https://malayonlineclasses.in` is never impacted.
-- **Keep the Ubuntu host clean:** Heavy dev toolchains and Docker run inside Incus VMs, not directly on the production host.
-- **No paid services / no credit card** unless explicitly approved by the owner.
-- **Secrets:** Never commit `.env` files, keys, or tokens. Production secrets live only on the server (mode 600).
-- **Simple words** in every report to the owner. Ask before anything that costs money, needs a card, exposes a new public endpoint, or deletes data.
-- **GitHub:** Conventional Commits, small PRs to `main`, permanent `gh` OAuth auth configured for `malaydpr2008`.
+## Core Guardrails
+- **API-First:** Domain rules (permissions, continuity conflict engine, exports, comic beat extraction) live in Django Python services, never duplicated in React.
+- **Local CI only (0 GitHub Actions minutes):** All full CI checks run via `just gate` inside isolated throwaway `ci-base` Incus VMs (`hc-gate`, sharing `/run/home-cloud-gate.lock` with `malay-online-classes`).
+- **Keep the Ubuntu host clean:** Run Docker/Node/Python dev toolchains inside an isolated dev VM (`novel-dev`), never directly on the production Ubuntu host.
+- **Privacy & Security:** All projects and media are strictly private behind auth (`ProjectMember` scoped); never expose direct public media URLs; never commit `.env` files or secrets.
+- **Unicode / Devanagari:** Always verify proper Devanagari shaping (Noto fonts + HarfBuzz/Pango/Raqm) in editor, PDF/EPUB/DOCX exports, and comic lettering.
+- **Simple words** in every report to the owner. Ask before anything that costs money, needs a card, exposes a public endpoint, or deletes data.

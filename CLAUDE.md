@@ -1,18 +1,18 @@
-# Novel Studio (`novel.malayonlineclasses.in`) — Agent Guide (Claude Code)
+# Story Studio (`studio.malayonlineclasses.in`) — Agent Guide (Claude Code)
 
 Self-hosted professional novel-writing, Story Bible + visual galleries, timeline continuity engine, and comic-creation studio (`malaydpr2008/novel-malay-online-classes`), developed on the home Ubuntu 26.04 server alongside `home-cloud` and `malay-online-classes`.
 
-The project constitution lives at `.specify/memory/constitution.md` (v1.0.0) and wins over everything else. Keep `CLAUDE.md` and `GEMINI.md` (strictly under 24 KB) in sync.
+The project constitution lives at `.specify/memory/constitution.md` (v1.1.0) and wins over everything else. Keep `CLAUDE.md` and `GEMINI.md` (strictly under 24 KB) in sync.
 
 ## Stack
 - **Frontend (`apps/web`):** Next.js 16 (App Router, TS strict), Tailwind v4 design tokens (Light/Sepia/Dark, WCAG 2.2 AA), TipTap/ProseMirror, TanStack Query, HTML5/SVG canvas (Timeline Swimlanes & Comic Editor). English UI; full Unicode + Devanagari prose/comic support.
-- **Backend (`apps/api`):** Python 3.13, Django 5.2 + DRF + `drf-spectacular` + `django-allauth` headless (Email, Google OAuth, TOTP 2FA; `ALLOW_SIGNUPS=false` default) + Celery/Redis. No Wagtail.
+- **Backend (`apps/api`):** Python 3.13, Django 5.2 + DRF + `drf-spectacular` + `django-allauth` headless (Email, Google OAuth, TOTP 2FA; `ALLOW_SIGNUPS=false` default) + Celery/Redis. No Wagtail. Modular apps (`manuscript`, `world`, `media_lib`, `timeline`, `exports`, `comics`, plus deferred `screenplay` seam per ADR-0007).
 - **Client (`packages/api-client`):** Generated from OpenAPI (`just gen-client`). Never hand-edit.
-- **Data & Storage:** Native host PostgreSQL 17 (`novel_db`, role `novel_user`, `en_US.UTF-8`), private media on `/srv/hdd/media/novel-malay-online-classes/` served strictly via Django auth + Caddy `X-Accel-Redirect`.
-- **Hosting:** Isolated Docker Compose stack (`novel-prod`, target ≤ 1.5 GiB steady-state) inside `home-cloud`'s shared `apps` VM (`10.10.0.10`), routed through the existing Cloudflare Tunnel (`novel.malayonlineclasses.in`).
+- **Data & Storage:** Native host PostgreSQL 17 (`studio_db`, role `studio_user`, `en_US.UTF-8`), private media on `/srv/hdd/media/studio-malay-online-classes/` served strictly via Django auth + Caddy `X-Accel-Redirect`.
+- **Hosting:** Isolated Docker Compose stack (`studio-prod`, target ≤ 1.5 GiB steady-state) inside `home-cloud`'s shared `apps` VM (`10.10.0.10`), routed through the existing Cloudflare Tunnel (`studio.malayonlineclasses.in`).
 
 ## Current status (2026-11-20)
-- **Architecture & Planning:** Complete (`docs/00`–`09`, ADRs `0001`–`0006`, Constitution v1.0.0).
+- **Architecture & Planning:** Complete (`docs/00`–`10`, ADRs `0001`–`0007`, Constitution v1.1.0, 6-agent team).
 - **Next slice:** Slice `000` — Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`). Start with `/slice-kickoff 000`.
 
 ## Read before touching
@@ -30,7 +30,7 @@ The project constitution lives at `.specify/memory/constitution.md` (v1.0.0) and
 | Slice order & briefs (`bash scripts/slice-brief.sh NNN`) | `docs/08-slice-roadmap.md` |
 | Server ops, `home-cloud`, local CI (`hc-gate`) | `docs/09-ops.md`, `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md` |
 | Specialized agent team & slice delegation | `docs/10-agent-team.md` |
-| Key technical choices | `docs/adr/` (`0001`–`0006`) |
+| Key technical choices | `docs/adr/` (`0001`–`0007`) |
 | Measured results / known issues | `specs/*/validation.md` |
 
 ## Agent Team Delegation (`.claude/agents/`)
@@ -40,7 +40,7 @@ The project constitution lives at `.specify/memory/constitution.md` (v1.0.0) and
 | `ux-architect` | Read-only | UI/UX flow specs during kickoff & pass/fail visual/a11y audit before wrap-up |
 | `backend-engineer` | Read/Write | `apps/api/**` & `packages/api-client/schema.yml` (models, DRF, Continuity Engine, Exports, Comics, pytest) |
 | `frontend-engineer` | Read/Write | `apps/web/**` & regenerated `packages/api-client/**` (Next.js studio, TipTap, Canvases, Vitest, Playwright) |
-| `ops-gate-engineer` | Read/Write | `infra/**`, `scripts/**`, `justfile`, coordinated `home-cloud` infra (`hc-gate`, `novel_db`, Caddy, RAM cap) |
+| `ops-gate-engineer` | Read/Write | `infra/**`, `scripts/**`, `justfile`, coordinated `home-cloud` infra (`hc-gate`, `studio_db`, Caddy, RAM cap) |
 | `qa-security-reviewer` | Read-only | Adversarial Constitution I–IX & multi-tenant security audit (`APPROVE`/`BLOCK`) before every `hc-gate` run |
 
 ## Workflow & Skills (automatic, don't wait to be asked)
@@ -53,7 +53,7 @@ The project constitution lives at `.specify/memory/constitution.md` (v1.0.0) and
 ## Core Guardrails
 - **API-First:** Domain rules (permissions, continuity conflict engine, exports, comic beat extraction) live in Django Python services, never duplicated in React.
 - **Local CI only (0 GitHub Actions minutes):** All full CI checks run via `just gate` inside isolated throwaway `ci-base` Incus VMs (`hc-gate`, sharing `/run/home-cloud-gate.lock` with `malay-online-classes`).
-- **Keep the Ubuntu host clean:** Run Docker/Node/Python dev toolchains inside an isolated dev VM (`novel-dev`), never directly on the production Ubuntu host.
+- **Keep the Ubuntu host clean:** Run Docker/Node/Python dev toolchains inside an isolated dev VM (`studio-dev`), never directly on the production Ubuntu host.
 - **Privacy & Security:** All projects and media are strictly private behind auth (`ProjectMember` scoped); never expose direct public media URLs; never commit `.env` files or secrets.
 - **Unicode / Devanagari:** Always verify proper Devanagari shaping (Noto fonts + HarfBuzz/Pango/Raqm) in editor, PDF/EPUB/DOCX exports, and comic lettering.
 - **Simple words** in every report to the owner. Ask before anything that costs money, needs a card, exposes a public endpoint, or deletes data.

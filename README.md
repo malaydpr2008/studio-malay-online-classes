@@ -1,9 +1,9 @@
-# Novel Studio (`novel.malayonlineclasses.in`)
+# Story Studio (`studio.malayonlineclasses.in`)
 
-A self-hosted, professional novel-writing, worldbuilding, timeline-continuity, and visual-storytelling studio — designed to take a story from initial outline and text-first Story Bible with visual galleries, through conflict-free timeline plotting and full-length drafting, all the way to publisher-ready book exports and automated comic page creation.
+A self-hosted, unified creative storytelling studio — built **Novel-first** (outlining, distraction-free writing, text-first Story Bible + visual galleries, conflict-free timeline continuity, publisher-ready exports), expanding to **Automated Comic Creation** (Slices `011`–`012`), with a clean deferred seam for **Film / Screenplay & Storyboards** (Slices `013`–`014`, ADR-0007) on the exact same shared core.
 
 ## Status
-- **Phase:** Architecture, constitution, and vertical slice roadmap complete (**Planning ✅**).
+- **Phase:** Architecture, constitution (v1.1.0), 6-agent team, and vertical slice roadmap complete (**Planning ✅**).
 - **Next:** Slice `000` — Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`).
 
 ## Architecture & Planning Docs
@@ -19,9 +19,9 @@ A self-hosted, professional novel-writing, worldbuilding, timeline-continuity, a
 | [06 · Comic Creator (Final Phase)](docs/06-comic-creator.md) | Auto beat extraction from Finalized prose, visual matching, smart page layout, Canvas Editor, PDF/CBZ/PNG/Webtoon |
 | [07 · UI & Information Architecture](docs/07-ui-and-information-architecture.md) | Routes, 3-pane studio shell, Light/Sepia/Dark tokens, typography, shortcuts |
 | [08 · Vertical Slice Roadmap](docs/08-slice-roadmap.md) | Dependency-ordered delivery plan (Slices `000`–`012`) |
-| [09 · Operations](docs/09-ops.md) | Shared `apps` VM deployment, `novel_db`, `/srv/hdd` backups, Cloudflare Tunnel, local `hc-gate` CI |
+| [09 · Operations](docs/09-ops.md) | Shared `apps` VM deployment, `studio_db`, `/srv/hdd` backups, Cloudflare Tunnel, local `hc-gate` CI |
 | [10 · Agent Team Playbook](docs/10-agent-team.md) | 1 Lead Coordinator + 6 specialized subagents (Antigravity plugin + Claude Code mirror) |
-| [ADRs](docs/adr/) | Architecture Decision Records (`0001`–`0006`) |
+| [ADRs](docs/adr/) | Architecture Decision Records (`0001`–`0007`) |
 
 ## Workflow
 Built slice by slice with **GitHub Spec Kit** (`.specify/`, `.agents/skills/`, `.claude/skills/`):

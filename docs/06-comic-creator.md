@@ -3,7 +3,7 @@
 > **Roadmap Timing:** Implemented LAST (**Slices 011 & 012**), after Novel Writing, Outliner, Story Bible + Galleries, Timeline + Continuity Engine, and Novel Exports are rock-solid. We document its exact design now so our Prose JSON, Character speaker metadata, and Media Library focal-point hints feed into it cleanly with zero rewrites!
 
 ## Vision
-Once a novel chapter or scene is marked **`Finalized`** and its Characters, Environments, and Scenes have curated artwork in their Visual Galleries, the author can select finalized scenes (or specific highlighted passages) and click **"Generate Comic Issue"**. Novel Studio automatically extracts comic beats, pairs visuals, lays out structured multi-panel comic pages, and hands the author an interactive visual page editor to polish and export.
+Once a novel chapter or scene is marked **`Finalized`** and its Characters, Environments, and Scenes have curated artwork in their Visual Galleries, the author can select finalized scenes (or specific highlighted passages) and click **"Generate Comic Issue"**. Story Studio automatically extracts comic beats, pairs visuals, lays out structured multi-panel comic pages, and hands the author an interactive visual page editor to polish and export.
 
 ## End-to-End Comic Pipeline
 

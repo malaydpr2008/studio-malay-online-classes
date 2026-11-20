@@ -4,7 +4,7 @@
 - **Date:** 2026-11-20
 
 ## Context
-`novel.malayonlineclasses.in` requires a rich interactive desktop-class web studio (TipTap prose editor, Outliner, Corkboard, Swimlane Timeline canvas, Comic Page canvas) paired with a rigorous domain backend (multi-tenant ownership, deterministic Continuity Conflict Engine with graph shortest-path travel times, Unicode/Devanagari PDF/DOCX/EPUB export, and high-res 300 DPI Comic rendering), all staying within ≤ 1.5 GiB steady-state RAM on `home-cloud`.
+`studio.malayonlineclasses.in` requires a rich interactive desktop-class web studio (TipTap prose editor, Outliner, Corkboard, Swimlane Timeline canvas, Comic Page canvas) paired with a rigorous domain backend (multi-tenant ownership, deterministic Continuity Conflict Engine with graph shortest-path travel times, Unicode/Devanagari PDF/DOCX/EPUB export, and high-res 300 DPI Comic rendering), all staying within ≤ 1.5 GiB steady-state RAM on `home-cloud`.
 
 ## Decision
 Use a pnpm + uv monorepo with **Next.js 16** (App Router, strict TypeScript, Tailwind v4, TipTap, HTML5/SVG canvas) for `apps/web`, **Django 5.2 + DRF + drf-spectacular + Celery** (explicitly **without** Wagtail) for `apps/api`, and a generated OpenAPI client in `packages/api-client`.

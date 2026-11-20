@@ -1,7 +1,7 @@
 # 00 · Vision & Scope
 
 ## Mission
-**Novel Studio (`https://novel.malayonlineclasses.in`)** is a professional, self-hosted novel-writing, worldbuilding, timeline-continuity, and visual-storytelling studio. It lets an author plan, outline, write, and revise full-length novels or multi-book series, organize rich text-first Story Bibles with attached visual galleries, keep every character's location and chronology conflict-free through an intuitive Timeline Editor, and — once prose is finalized — automatically transform selected novel passages and visuals into structured comic pages.
+**Story Studio (`https://studio.malayonlineclasses.in`)** is a professional, self-hosted novel-writing, worldbuilding, timeline-continuity, and visual-storytelling studio. It lets an author plan, outline, write, and revise full-length novels or multi-book series, organize rich text-first Story Bibles with attached visual galleries, keep every character's location and chronology conflict-free through an intuitive Timeline Editor, and — once prose is finalized — automatically transform selected novel passages and visuals into structured comic pages.
 
 ## Core Pillars
 1. **Professional Novel Craft (Text-First):** Full hierarchy from Universe/Series → Book → Part/Act → Chapter → Scene with Binder, Outliner, Corkboard, distraction-free Rich-Text Editor, beats, revision snapshots, word-count targets, and a clear status pipeline (`Idea → Outline → First Draft → Revised → Finalized`).
@@ -31,6 +31,7 @@
 - Local zero-minute CI (`just gate` via multi-repo `hc-gate`) and isolated production deployment on `home-cloud`
 
 ## Out of Scope (v1, Clean Seams Preserved)
+- **Film / Screenplay & Storyboard module (Future Phase 3 — Slices `013`–`014`, deferred):** Standard `INT./EXT.` screenplay editor, Fountain/FDX/PDF export, cast/prop/location breakdown, and visual storyboards will plug cleanly into the exact same shared Universe, Story Bible, Media Library, and Continuity Engine with ~0 extra idle RAM (ADR-0007), without delaying Novel or Comic delivery.
 - Public reader marketplace / public chapter publishing / SEO storefront
 - Paid external AI writing or AI image-generation APIs (Art-Direction/Prompt notes + a clean provider interface leave room for free local ComfyUI/SD or BYOK later)
 - Real-time Google-Docs-style multi-cursor simultaneous editing (autosave with optimistic version locking is used instead)

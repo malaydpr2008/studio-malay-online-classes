@@ -29,8 +29,19 @@ The project constitution lives at `.specify/memory/constitution.md` (v1.0.0) and
 | Routes, 3-pane shell, design tokens, shortcuts | `docs/07-ui-and-information-architecture.md` |
 | Slice order & briefs (`bash scripts/slice-brief.sh NNN`) | `docs/08-slice-roadmap.md` |
 | Server ops, `home-cloud`, local CI (`hc-gate`) | `docs/09-ops.md`, `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md` |
+| Specialized agent team & slice delegation | `docs/10-agent-team.md` |
 | Key technical choices | `docs/adr/` (`0001`–`0006`) |
 | Measured results / known issues | `specs/*/validation.md` |
+
+## Agent Team Delegation (`.claude/agents/`)
+| Specialist | Mode | Owns / When to Invoke |
+|---|---|---|
+| `story-domain-expert` | Read-only | Novel/comic craft & publishing review on creative slices (`002`–`008`, `011`–`012` only) |
+| `ux-architect` | Read-only | UI/UX flow specs during kickoff & pass/fail visual/a11y audit before wrap-up |
+| `backend-engineer` | Read/Write | `apps/api/**` & `packages/api-client/schema.yml` (models, DRF, Continuity Engine, Exports, Comics, pytest) |
+| `frontend-engineer` | Read/Write | `apps/web/**` & regenerated `packages/api-client/**` (Next.js studio, TipTap, Canvases, Vitest, Playwright) |
+| `ops-gate-engineer` | Read/Write | `infra/**`, `scripts/**`, `justfile`, coordinated `home-cloud` infra (`hc-gate`, `novel_db`, Caddy, RAM cap) |
+| `qa-security-reviewer` | Read-only | Adversarial Constitution I–IX & multi-tenant security audit (`APPROVE`/`BLOCK`) before every `hc-gate` run |
 
 ## Workflow & Skills (automatic, don't wait to be asked)
 1. Work slice by slice with **GitHub Spec Kit**: specs live in `specs/NNN-name/`, branch = `NNN-name`. Read only the single slice brief via `bash scripts/slice-brief.sh NNN`. Open a PR to `main` and merge only after `just gate` passes.

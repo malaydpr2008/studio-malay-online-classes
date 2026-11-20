@@ -20,6 +20,7 @@ A self-hosted, professional novel-writing, worldbuilding, timeline-continuity, a
 | [07 · UI & Information Architecture](docs/07-ui-and-information-architecture.md) | Routes, 3-pane studio shell, Light/Sepia/Dark tokens, typography, shortcuts |
 | [08 · Vertical Slice Roadmap](docs/08-slice-roadmap.md) | Dependency-ordered delivery plan (Slices `000`–`012`) |
 | [09 · Operations](docs/09-ops.md) | Shared `apps` VM deployment, `novel_db`, `/srv/hdd` backups, Cloudflare Tunnel, local `hc-gate` CI |
+| [10 · Agent Team Playbook](docs/10-agent-team.md) | 1 Lead Coordinator + 6 specialized subagents (Antigravity plugin + Claude Code mirror) |
 | [ADRs](docs/adr/) | Architecture Decision Records (`0001`–`0006`) |
 
 ## Workflow

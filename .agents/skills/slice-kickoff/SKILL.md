@@ -11,8 +11,8 @@ argument-hint: "<NNN> slice number, e.g. 001"
 3. Read only the architecture/domain docs the slice touches (see the "Read before touching" table in `GEMINI.md` / `CLAUDE.md`).
 4. Invoke `/speckit-specify` with explicit branch/spec folder `specs/<NNN>-<slug>` (`GIT_BRANCH_NAME=<NNN>-<slug>`, `SPECIFY_FEATURE_DIRECTORY=specs/<NNN>-<slug>`), the brief, relevant rules, and the project constitution (`.specify/memory/constitution.md`).
 5. Run `/speckit-clarify` and resolve open product or design questions with the user in simple words.
-6. Run `/speckit-plan`. Include Constitution Check, data/API contracts, test plan proving every acceptance criterion, performance/security considerations, and any `home-cloud` server/ops impacts.
+6. Run `/speckit-plan`. Include Constitution Check, data/API contracts, test plan proving every acceptance criterion, performance/security considerations, and any `home-cloud` server/ops impacts. On creative slices (`002`–`008`, `011`–`012`), invoke `story-domain-expert` for craft review; on UI slices, invoke `ux-architect` to lock the UI/a11y spec (see `docs/10-agent-team.md`).
 7. Run `/speckit-checklist` (security, reliability, or domain-focused), then `/speckit-tasks` and `/speckit-analyze`. Resolve CRITICAL/HIGH findings.
 8. Set the slice status in `docs/08-slice-roadmap.md` to 🟨, commit the spec on the slice branch, and summarize key decisions for the user. **Wait for user approval before running `/speckit-implement`.**
-9. After approval, implement story by story with `/speckit-implement`: after each story run fast local checks (lint, types, unit tests), commit (`feat: … (NNN USx)`), and continue to the next story without waiting for "continue".
+9. After approval, implement story by story with `/speckit-implement`, delegating strictly by ownership boundary (`backend-engineer` locks `schema.yml` + `pytest` → `frontend-engineer` builds `apps/web/` + E2E; `ops-gate-engineer` for `infra/`/`scripts/`): after each story run fast local checks (lint, types, unit tests), commit (`feat: … (NNN USx)`), and continue to the next story without waiting for "continue".
 10. When all tasks are `[x]`, run `/slice-wrapup`.

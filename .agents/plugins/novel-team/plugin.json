@@ -1,8 +1,8 @@
 {
   "name": "novel-team",
-  "displayName": "Novel Studio Engineering Team",
+  "displayName": "Story Studio Engineering Team",
   "version": "1.0.0",
-  "description": "Six specialized subagents for novel.malayonlineclasses.in: Story Domain Expert, UX Architect, Backend Engineer, Frontend Engineer, Ops/Gate Engineer, and QA/Security Reviewer.",
+  "description": "Six specialized subagents for studio.malayonlineclasses.in: Story Domain Expert, UX Architect, Backend Engineer, Frontend Engineer, Ops/Gate Engineer, and QA/Security Reviewer.",
   "suggestedPrompts": [
     "Have story-domain-expert and ux-architect review the next slice plan",
     "Delegate backend models, OpenAPI schema, and pytest for the current slice to backend-engineer",

@@ -1,12 +1,13 @@
 <!--
 Sync Impact Report
 - Version change: template → 1.0.0 (initial ratification, 2026-11-20)
-- Principles added: I–IX (tailored for novel.malayonlineclasses.in)
+- Amendment 1.1.0 (2026-11-20, ADR-0007): Standardized public subdomain and runtime identifiers to `studio.malayonlineclasses.in` (**Story Studio**, `studio_db`, `studio-prod`) and reserved a clean deferred module seam for future Film / Screenplay & Storyboard slices (`013`–`014`) sharing the same Project, Story Bible, Media Library, and Timeline Continuity Engine.
+- Principles added: I–IX (tailored for studio.malayonlineclasses.in)
 - Sections added: Technology & Platform Constraints; Development Workflow & Quality Gates; Governance
-- Dependent docs: GEMINI.md, CLAUDE.md, docs/00-vision.md through docs/09-ops.md
+- Dependent docs: GEMINI.md, CLAUDE.md, docs/00-vision.md through docs/10-agent-team.md, docs/adr/0007
 -->
 
-# Novel Studio (`novel.malayonlineclasses.in`) Constitution
+# Story Studio (`studio.malayonlineclasses.in`) Constitution
 
 ## Core Principles
 
@@ -29,7 +30,7 @@ The studio interface is in English for rapid iteration, while all novel text, St
 All novel projects, Story Bible entries, timelines, drafts, and uploaded artwork are strictly private behind authentication. Multi-user ownership (`owner` + `ProjectMember` roles) is enforced at the queryset and permission layer from Slice 001, even while public registration defaults to closed (`ALLOW_SIGNUPS=false`). Media files are never exposed via unauthenticated public URLs; Caddy serves verified private files via internal redirects (`X-Accel-Redirect`). Secrets live only in root-owned `.env` files outside git.
 
 ### VII. Self-Hosted, Lean & Portable Operations
-The application runs in Docker Compose (`infra/docker/compose.prod.yml`) on the home Ubuntu server inside the shared `apps` VM alongside `malayonlineclasses.in`, using its own PostgreSQL 17 database (`novel_db`), isolated HDD media folder (`/srv/hdd/media/novel-malay-online-classes/`), and a hostname on the existing Cloudflare Tunnel (`novel.malayonlineclasses.in`). Total steady-state RAM MUST stay ≤ 1.5 GiB so it never starves `malayonlineclasses.in` or the 7 GiB CI gate VM. Zero paid services or credit cards (home-cloud D5). Everything MUST remain portable to any standard Linux/Docker host (including AWS).
+The application runs in Docker Compose (`infra/docker/compose.prod.yml`) on the home Ubuntu server inside the shared `apps` VM alongside `malayonlineclasses.in`, using its own PostgreSQL 17 database (`studio_db`), isolated HDD media folder (`/srv/hdd/media/studio-malay-online-classes/`), and a hostname on the existing Cloudflare Tunnel (`studio.malayonlineclasses.in`). Total steady-state RAM MUST stay ≤ 1.5 GiB so it never starves `malayonlineclasses.in` or the 7 GiB CI gate VM. Zero paid services or credit cards (home-cloud D5). Everything MUST remain portable to any standard Linux/Docker host (including AWS).
 
 ### VIII. Zero GitHub Minutes — Local Gate Is Law
 CI runs locally on this Ubuntu server inside isolated throwaway Incus VMs (`ci-base` / `br-ci`) via `hc-gate` executing `just gate` (0 GitHub Actions minutes). Every slice MUST pass `just gate` (lint, typechecks, migration checks, pytest, Vitest, Next.js build, OpenAPI client freshness, and Playwright E2E) before merging to `main`. A real failing test never gets waived.
@@ -41,9 +42,9 @@ Prefer Django/DRF built-ins, PostgreSQL 17, TipTap/ProseMirror, and mature Pytho
 
 - **Frontend:** Next.js 16 (App Router, TypeScript strict), Tailwind CSS v4 (design tokens), TipTap/ProseMirror (rich-text editor), TanStack Query, HTML5/SVG Canvas (timeline swimlanes & comic page editor).
 - **Backend:** Python 3.13, Django 5.2 + DRF + `drf-spectacular`, `django-allauth` (headless, email + Google OAuth + TOTP 2FA), Celery + Redis (image thumbnails, exports, comic rendering). No Wagtail.
-- **Database:** Native host PostgreSQL 17 (`novel_db`, role `novel_user`, `en_US.UTF-8`, backed up by `pgBackRest` + `restic`).
-- **Media Storage:** Host HDD `/srv/hdd/media/novel-malay-online-classes/` (originals + WebP thumbnails + temporary export artifacts).
-- **Edge:** Existing Cloudflare Tunnel (`moc-prod`) → `novel-caddy:80` → `web` / `api`.
+- **Database:** Native host PostgreSQL 17 (`studio_db`, role `studio_user`, `en_US.UTF-8`, backed up by `pgBackRest` + `restic`).
+- **Media Storage:** Host HDD `/srv/hdd/media/studio-malay-online-classes/` (originals + WebP thumbnails + temporary export artifacts).
+- **Edge:** Existing Cloudflare Tunnel (`moc-prod`) → `studio-caddy:80` → `web` / `api`.
 - **Exports:** `python-docx` (DOCX), `ebooklib` (EPUB), `WeasyPrint` (Unicode/Devanagari PDF), `Pillow` + `libraqm0` (thumbnails + comic PNG/PDF/CBZ).
 
 ## Development Workflow & Quality Gates
@@ -58,4 +59,4 @@ Prefer Django/DRF built-ins, PostgreSQL 17, TipTap/ProseMirror, and mature Pytho
 
 This constitution supersedes ad-hoc preferences. Amendments require a documented rationale, a semantic version bump, and updates to dependent docs. Every `/speckit-plan` MUST include a Constitution Check against Principles I–IX.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20
+**Version**: 1.1.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20

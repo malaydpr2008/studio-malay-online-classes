@@ -15,10 +15,12 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 | 006 | Timeline Editor (Unified Story-Time, Scene Sync & Swimlanes) | 004 | ⬜ |
 | 007 | Continuity Conflict Engine & Inspector | 006 | ⬜ |
 | 008 | Novel & Story Bible Exports + Portable Project ZIP Backup | 005, 007 | ⬜ |
-| 009 | Production Ops & Launch on `home-cloud` (`novel.malayonlineclasses.in`) | 001 *(deployable early — right after 003 or 007!)* | ⬜ |
+| 009 | Production Ops & Launch on `home-cloud` (`studio.malayonlineclasses.in`) | 001 *(deployable early — right after 003 or 007!)* | ⬜ |
 | 010 | Collaboration & Multi-Writer Readiness | 005, 009 | ⬜ |
 | 011 | Comic Creator I — Finalized Prose Beat Extractor & Auto-Page Builder *(Final Phase)* | 005, 008 | ⬜ |
 | 012 | Comic Creator II — Visual Canvas Editor & High-Res Exports *(Final Phase)* | 011 | ⬜ |
+| 013 | Film & Screenplay I — Script Editor & Cast/Prop/Location Breakdown *(Future Phase 3)* | 004, 006 | ⏸ deferred (ADR-0007) |
+| 014 | Film & Screenplay II — Shot List & Visual Storyboard *(Future Phase 3)* | 005, 013 | ⏸ deferred (ADR-0007) |
 
 ---
 
@@ -50,7 +52,7 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 
 ### 005 · Shared Project Media Library & Entity/Scene Galleries
 - **Goal:** Upload artwork once into a private project Media Library and curate visual galleries across every Character, Environment, Item, Faction, Lore entry, and Scene.
-- **Scope:** `MediaAsset` & `AssetAttachment` models; authenticated drag-drop upload to `/srv/hdd/media/novel-malay-online-classes/<project_id>/` (magic-byte validation, EXIF GPS strip, 25 MB limit); Celery + Pillow task generating `thumb` (400px WebP) and `web` (1600px WebP) while preserving high-res original; private streaming via Django auth + Caddy `X-Accel-Redirect`; tags, focal-point picker (`focal_x`, `focal_y`), Art-Direction/Prompt notes; Media Library browser + per-entity/scene Visual Gallery component (reorder, set primary cover/avatar shown on Corkboard, Binder & Story Bible).
+- **Scope:** `MediaAsset` & `AssetAttachment` models; authenticated drag-drop upload to `/srv/hdd/media/studio-malay-online-classes/<project_id>/` (magic-byte validation, EXIF GPS strip, 25 MB limit); Celery + Pillow task generating `thumb` (400px WebP) and `web` (1600px WebP) while preserving high-res original; private streaming via Django auth + Caddy `X-Accel-Redirect`; tags, focal-point picker (`focal_x`, `focal_y`), Art-Direction/Prompt notes; Media Library browser + per-entity/scene Visual Gallery component (reorder, set primary cover/avatar shown on Corkboard, Binder & Story Bible).
 - **Acceptance:** Uploading a PNG/JPEG creates crisp WebP thumbnails asynchronously, refuses unauthenticated direct access to media files, allows attaching the same image to both a Character and a Scene without file duplication, and displays primary covers in Corkboard & Story Bible.
 
 ### 006 · Timeline Editor (Unified Story-Time, Scene Sync & Swimlanes)
@@ -68,10 +70,10 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 - **Scope:** `ExportJob` model + Celery worker tasks + Exports UI; Novel exports: **DOCX** (`python-docx`, clean manuscript typography), **EPUB** (`ebooklib`, chapters + cover + TOC), **PDF** (`WeasyPrint` + Pango/HarfBuzz with Noto Serif/Sans Devanagari fonts), **Markdown**; Story Bible & Timeline export (Markdown + PDF); **Full Project Portable ZIP** (JSON manifest + all media originals) + **Project ZIP Import** to clone/restore an entire project cleanly.
 - **Acceptance:** Exporting an English + Hindi/Devanagari multi-chapter novel produces valid DOCX, EPUB (passes epub structural check), and PDF with intact Devanagari shaping; exporting and re-importing a Project ZIP reproduces all scenes, Story Bible entities, timeline events, and gallery images faithfully.
 
-### 009 · Production Ops & Launch on `home-cloud` (`novel.malayonlineclasses.in`)
-- **Goal:** Go live privately at `https://novel.malayonlineclasses.in` inside the existing `home-cloud` `apps` VM without affecting `malayonlineclasses.in`.
-- **Scope:** `compose.prod.yml` (`novel-prod`), `.env.prod.example`, `Caddyfile.prod`, `scripts/prod/{smoke.sh,restore-check.sh}`; coordinated `home-cloud` changes: host PostgreSQL `novel_db` + `novel_user` (included in `pgBackRest` + nightly `pg_dump` + `restic`), `/srv/hdd/media/novel-malay-online-classes/` virtiofs mount into `apps` VM, `edge.json` ingress for `novel.malayonlineclasses.in` on existing Cloudflare Tunnel `moc-prod`, `hc-apps` / `hc-novel` deploy & rollback commands, `hc-watch` health/alert integration, restore drill proof, and RAM/CPU measurement verifying ≤ 1.5 GiB steady-state and zero impact on `malayonlineclasses.in`. *(Can be scheduled right after Slice 003 or 007 so you can write live immediately!)*
-- **Acceptance:** `https://novel.malayonlineclasses.in` serves over HTTPS with strict CSP and login gate, Google OAuth + 2FA work, `malayonlineclasses.in` stays 100% unaffected across deploy/reboot, and a restore drill proves zero data loss.
+### 009 · Production Ops & Launch on `home-cloud` (`studio.malayonlineclasses.in`)
+- **Goal:** Go live privately at `https://studio.malayonlineclasses.in` inside the existing `home-cloud` `apps` VM without affecting `malayonlineclasses.in`.
+- **Scope:** `compose.prod.yml` (`studio-prod`), `.env.prod.example`, `Caddyfile.prod`, `scripts/prod/{smoke.sh,restore-check.sh}`; coordinated `home-cloud` changes: host PostgreSQL `studio_db` + `studio_user` (included in `pgBackRest` + nightly `pg_dump` + `restic`), `/srv/hdd/media/studio-malay-online-classes/` virtiofs mount into `apps` VM, `edge.json` ingress for `studio.malayonlineclasses.in` on existing Cloudflare Tunnel `moc-prod`, `hc-apps` / `hc-studio` deploy & rollback commands, `hc-watch` health/alert integration, restore drill proof, and RAM/CPU measurement verifying ≤ 1.5 GiB steady-state and zero impact on `malayonlineclasses.in`. *(Can be scheduled right after Slice 003 or 007 so you can write live immediately!)*
+- **Acceptance:** `https://studio.malayonlineclasses.in` serves over HTTPS with strict CSP and login gate, Google OAuth + 2FA work, `malayonlineclasses.in` stays 100% unaffected across deploy/reboot, and a restore drill proves zero data loss.
 
 ### 010 · Collaboration & Multi-Writer Readiness
 - **Goal:** Unlock inviting collaborators (editors, illustrators, beta readers) to specific projects and optionally opening multi-writer sign-ups.
@@ -87,3 +89,13 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 - **Goal:** Interactive visual fine-tuning of every comic page and crisp 300 DPI print/digital comic exports (plus pluggable vertical Webtoon strips).
 - **Scope:** Interactive HTML5/SVG Comic Page Canvas Editor: page strip reorder/add/delete, 1-click template swap with art/bubble reflow, drag-drop Media Library image onto panel, pan/zoom crop editor, drag/resize/rotate speech/thought/shout/whisper/caption/SFX bubbles and draggable pointer tails, inline text editing with bundled Latin + Devanagari comic fonts; Celery server-side renderer (`Pillow` + `libraqm0` / `WeasyPrint`) exporting **300 DPI PDF**, **CBZ**, **PNG ZIP**, and pluggable **Vertical Webtoon Strip** PNGs.
 - **Acceptance:** Author edits panel crops and moves speech bubbles with English + Hindi/Devanagari dialogue on the canvas, saves, and downloads crisp PDF, CBZ, PNG, and Webtoon strip exports with properly shaped Devanagari text and zero bubble clipping.
+
+### 013 · Film & Screenplay I — Script Editor & Cast/Prop/Location Breakdown *(Future Phase 3, Deferred)*
+- **Goal:** Write standard screenplays inside the same Story Universe, reusing Characters, Locations, Props, and the Continuity Conflict Engine (ADR-0007).
+- **Scope:** `Screenplay → ScriptScene` (`INT./EXT.`, Location link, Time-of-Day), TipTap screenplay formatting (Slugline, Action, Character, Dialogue, Parenthetical, Transition), automatic Cast/Location/Prop Shooting Breakdown sheet, and Fountain / FDX / Unicode PDF screenplay exports.
+- **Acceptance:** A Story Universe can host both a novel and a screenplay sharing the same Story Bible and timeline continuity checks, exporting clean standard screenplay PDF/Fountain files.
+
+### 014 · Film & Screenplay II — Shot List & Visual Storyboard *(Future Phase 3, Deferred)*
+- **Goal:** Plan visual shots and storyboards directly from script scenes using the Shared Project Media Library.
+- **Scope:** Ordered `ShotCard` list per `ScriptScene` (shot size, camera movement, lens/audio notes, duration), drag-drop artwork from the Shared Media Library, timeline pacing preview, and printable Storyboard PDF export.
+- **Acceptance:** Author attaches concept/storyboard frames to shots in a script scene and exports a clean printable storyboard PDF.

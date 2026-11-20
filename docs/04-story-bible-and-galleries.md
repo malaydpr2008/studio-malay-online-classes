@@ -56,7 +56,7 @@ World: Aryavarta
 ## Shared Project Media Library & Visual Galleries
 
 ### Upload Once, Reuse Everywhere
-Every project owns a unified **Media Library** backed by `/srv/hdd/media/novel-malay-online-classes/<project_id>/`:
+Every project owns a unified **Media Library** backed by `/srv/hdd/media/studio-malay-online-classes/<project_id>/`:
 - **Supported formats:** PNG, JPEG, WebP (and SVG for maps/emblems, sanitized on upload). Max file size 25 MB per image (fits well under Cloudflare's 100 MB body limit; chunked upload optional if ever needed).
 - **Automatic processing (Celery + Pillow):**
   - Validates real image magic bytes & strips unsafe EXIF GPS metadata.

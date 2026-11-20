@@ -1,7 +1,7 @@
 # 02 · Novel Structure, Outliner & Writing Studio
 
 ## Hierarchy: Single Book with Zero Friction, Series When You Grow
-Every workspace inside Novel Studio is a **Project** (representing a standalone novel or a shared multi-book Universe/Series):
+Every workspace inside Story Studio is a **Project** (representing a standalone novel or a shared multi-book Universe/Series):
 
 ```text
 Project (Universe / Series)

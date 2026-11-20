@@ -1,6 +1,6 @@
 # 03 · Domain Model
 
-All tables live in PostgreSQL 17 (`novel_db`, UTF-8 `en_US.UTF-8`). Every project-scoped record belongs to a `Project` (`project_id` FK) so multi-user isolation and cascading exports/deletions are clean and indexed. All timestamps are stored in UTC (`timestamptz`); display uses the user's preferred timezone (default `Asia/Kolkata`).
+All tables live in PostgreSQL 17 (`studio_db`, UTF-8 `en_US.UTF-8`). Every project-scoped record belongs to a `Project` (`project_id` FK) so multi-user isolation and cascading exports/deletions are clean and indexed. All timestamps are stored in UTC (`timestamptz`); display uses the user's preferred timezone (default `Asia/Kolkata`).
 
 ## High-Level Entity Map
 
@@ -89,3 +89,6 @@ All Story Bible entities share common base columns: `id` (UUID), `project_id`, `
 - **`ComicPage`:** `id`, `issue_id`, `page_number`, `layout_template` (e.g., `grid_2x2`, `grid_3x2`, `hero_top_3`, `splash_1`, `custom`), `background_color`, `gutter_px`, `margin_px`.
 - **`ComicPanel`:** `id`, `page_id`, `panel_index`, `rect_json` (`{x, y, w, h}` normalized 0..1 coordinates), `source_scene_id` (nullable FK `Scene`), `source_paragraph_range` (JSONB), `asset_id` (nullable FK `MediaAsset`), `crop_json` (`{zoom, offsetX, offsetY}`), `border_style`, `visual_prompt_note`.
 - **`PanelOverlay`:** `id`, `panel_id`, `overlay_type` (`speech|thought|shout|whisper|caption|sfx`), `speaker_character_id` (nullable FK `Character`), `text`, `rect_json` (`{x, y, w, h}`), `tail_target_json` (`{x, y}` nullable), `style_json` (font, size, fill, stroke, rotation), `sort_order`.
+
+### 7. Future Extension Seam: Film & Screenplay (`screenplay`, Deferred — Slices `013`–`014`)
+Per ADR-0007, future Film/Screenplay tables (`Screenplay`, `ScriptScene`, `ShotCard`) attach directly to the same `Project`, `Character`, `Location`, `StoryItem`, `MediaAsset`, and `TimelineEvent` records — requiring **zero** changes to core tables built in Slices `000`–`012`.

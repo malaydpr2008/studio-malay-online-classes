@@ -1,6 +1,6 @@
 # 10 · Specialized Agent Team Playbook
 
-Novel Studio is built by **1 Lead Coordinator + 6 Non-Overlapping Specialist Subagents** (plus Antigravity's built-in `browser` and `research` helpers). The exact same 6 specialists are packaged for both:
+Story Studio is built by **1 Lead Coordinator + 6 Non-Overlapping Specialist Subagents** (plus Antigravity's built-in `browser` and `research` helpers). The exact same 6 specialists are packaged for both:
 - **Antigravity (Gemini):** `.agents/plugins/novel-team/` (`plugin.json` + `agents/*.md`, also registered via `/home/malay-dixit/AI_Lab/.agents/plugins.json`)
 - **Claude Code:** `.claude/agents/*.md`
 
@@ -35,6 +35,7 @@ Novel Studio is built by **1 Lead Coordinator + 6 Non-Overlapping Specialist Sub
 | `010` Collaboration & Roles | `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` → `hc-gate` |
 | `011` Comic I — Auto-Beats & Pages | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
 | `012` Comic II — Canvas & Exports | `story-domain-expert` + `ux-architect` | `ops-gate-engineer` (fonts/Raqm) + `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` + `browser` → `hc-gate` |
+| `013`–`014` Film & Screenplay *(deferred)* | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
 
 ## Handoff & Parallelism Rules
 1. **Contract-first handoff:** `backend-engineer` locks `packages/api-client/schema.yml` + passing `pytest` before `frontend-engineer` runs `just gen-client` and integrates real endpoints (frontend may scaffold UI shells in parallel from the `ux-architect` spec).

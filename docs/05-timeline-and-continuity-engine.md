@@ -1,6 +1,6 @@
 # 05 · Timeline Editor & Continuity Conflict Engine
 
-This is the signature differentiator of **Novel Studio**: making it **effortless** for a novelist to feed story events into a timeline from anywhere in the app, visualize where every character and unique item is across story time, and automatically catch continuity bugs before they slip into a finished draft or comic.
+This is the signature differentiator of **Story Studio**: making it **effortless** for a novelist to feed story events into a timeline from anywhere in the app, visualize where every character and unique item is across story time, and automatically catch continuity bugs before they slip into a finished draft or comic.
 
 ## 1. Unified Story-Time Model (Powerful Under the Hood, Simple on Screen)
 Authors should never have to fight rigid calendar pickers if their novel doesn't use real dates — yet the Continuity Engine still needs mathematically comparable time intervals to detect overlaps!

@@ -51,9 +51,10 @@ The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv
 ## 4. Monitoring & Alerts (`hc-watch`)
 Once Slice 009 launches, `home-cloud/infra/watch/` adds lightweight health checks for `https://studio.malayonlineclasses.in/healthz` and `/api/v1/health/`, sending Telegram alerts on sustained outage alongside `malayonlineclasses.in`.
 
-## 5. Security Checklist (Every Production Deploy)
+## 5. Security & Cloudflare Tunnel Compliance Checklist (Every Production Deploy)
 - `DJANGO_SETTINGS_MODULE=config.settings.prod` refuses `DEBUG=True`, weak `SECRET_KEY`, missing `DATABASE_URL` SSL, or test email hosts.
 - `ALLOW_SIGNUPS=false` by default until the owner deliberately enables multi-writer registration.
 - Strict CSP in `Caddyfile.prod` (no `unsafe-eval`, scoped image/font origins).
 - All media served strictly behind Django auth + Caddy `X-Accel-Redirect`.
+- **No Video Hosting / Tunnel Compliance (`home-cloud` C13):** Even when Phase 3 Film (`013`–`015`) is added, Story Studio NEVER hosts or streams video files over Cloudflare Tunnel and adds NO server `ffmpeg` transcoding worker. The Timed Storyboard Animatic runs 100% client-side in the browser over existing private WebP images (preserving both Cloudflare Terms compliance and the ≤ 1.5 GiB steady-state RAM ceiling).
 - Zero secrets committed to git; `.env.prod.example` documents every required variable without values.

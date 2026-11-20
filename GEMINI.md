@@ -12,7 +12,7 @@ The project constitution lives at `.specify/memory/constitution.md` (v1.1.0) and
 - **Hosting:** Isolated Docker Compose stack (`studio-prod`, target ≤ 1.5 GiB steady-state) inside `home-cloud`'s shared `apps` VM (`10.10.0.10`), routed through the existing Cloudflare Tunnel (`studio.malayonlineclasses.in`).
 
 ## Current status (2026-11-20)
-- **Architecture & Planning:** Complete (`docs/00`–`10`, ADRs `0001`–`0007`, Constitution v1.1.0, 6-agent team plugin).
+- **Architecture & Planning:** Complete (`docs/00`–`11`, ADRs `0001`–`0007`, Constitution v1.1.0, 7-agent team plugin).
 - **Next slice:** Slice `000` — Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`). Start with `/slice-kickoff 000`.
 
 ## Read before touching
@@ -30,13 +30,15 @@ The project constitution lives at `.specify/memory/constitution.md` (v1.1.0) and
 | Slice order & briefs (`bash scripts/slice-brief.sh NNN`) | `docs/08-slice-roadmap.md` |
 | Server ops, `home-cloud`, local CI (`hc-gate`) | `docs/09-ops.md`, `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md` |
 | Specialized agent team & slice delegation | `docs/10-agent-team.md` |
+| Film, Screenplay, Breakdown, Stripboard & Animatic (Phase 3) | `docs/11-film-and-screenplay.md` |
 | Key technical choices | `docs/adr/` (`0001`–`0007`) |
 | Measured results / known issues | `specs/*/validation.md` |
 
 ## Agent Team Delegation (`.agents/plugins/novel-team/`)
 | Specialist | Mode | Owns / When to Invoke |
 |---|---|---|
-| `story-domain-expert` | Read-only | Novel/comic craft & publishing review on creative slices (`002`–`008`, `011`–`012` only) |
+| `story-domain-expert` | Read-only | Novel/comic craft & publishing review on Novel & Comic slices (`002`–`008`, `011`–`012` only) |
+| `film-domain-expert` | Read-only | Screenplay, 1st AD breakdown/stripboard & cinematography review on Film slices (`013`–`015` only) |
 | `ux-architect` | Read-only | UI/UX flow specs during kickoff & pass/fail visual/a11y audit before wrap-up |
 | `backend-engineer` | Read/Write | `apps/api/**` & `packages/api-client/schema.yml` (models, DRF, Continuity Engine, Exports, Comics, pytest) |
 | `frontend-engineer` | Read/Write | `apps/web/**` & regenerated `packages/api-client/**` (Next.js studio, TipTap, Canvases, Vitest, Playwright) |

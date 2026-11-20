@@ -31,7 +31,7 @@
 - Local zero-minute CI (`just gate` via multi-repo `hc-gate`) and isolated production deployment on `home-cloud`
 
 ## Out of Scope (v1, Clean Seams Preserved)
-- **Film / Screenplay & Storyboard module (Future Phase 3 — Slices `013`–`014`, deferred):** Standard `INT./EXT.` screenplay editor, Fountain/FDX/PDF export, cast/prop/location breakdown, and visual storyboards will plug cleanly into the exact same shared Universe, Story Bible, Media Library, and Continuity Engine with ~0 extra idle RAM (ADR-0007), without delaying Novel or Comic delivery.
+- **Film / Screenplay, Stripboard & Storyboard Studio (Future Phase 3 — Slices `013`–`015`, deferred, see `docs/11-film-and-screenplay.md`):** Standard `INT./EXT.` screenplay editor (Feature & Episodic Series), Novel-to-Screenplay adapter, color-coded script breakdown, Stripboard/DOOD/Call Sheets, Costume/State continuity, Shot List & Storyboard PDF, 100% in-browser timed Animatic, and AI Video Prompt/Shot-Package export — plugging cleanly into the shared core with ~0 extra idle RAM (ADR-0007), without delaying Novel or Comic delivery.
 - Public reader marketplace / public chapter publishing / SEO storefront
 - Paid external AI writing or AI image-generation APIs (Art-Direction/Prompt notes + a clean provider interface leave room for free local ComfyUI/SD or BYOK later)
 - Real-time Google-Docs-style multi-cursor simultaneous editing (autosave with optimistic version locking is used instead)

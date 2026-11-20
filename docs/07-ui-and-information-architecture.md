@@ -20,7 +20,11 @@ Novelists spend 4+ hours a day inside their writing app. The interface MUST feel
 | `/projects/[slug]/exports` | **Exports & Backup Center** — configure & download DOCX, EPUB, PDF, Markdown, Story Bible, and Full Project Portable ZIP (plus Import ZIP). |
 | `/projects/[slug]/comics` | **Comic Studio (Final Phase)** — list Comic Issues, wizard to generate an issue from Finalized scenes/passages. |
 | `/projects/[slug]/comics/[issueId]` | **Comic Page Canvas Editor (Final Phase)** — page strip, template switcher, panel crop/pan/zoom, drag/resize speech/thought/caption bubbles & tails, export PDF/CBZ/PNG/Webtoon. |
-| `/projects/[slug]/settings` | Project metadata, Book manager, Timeline Calendar/Mode settings, Collaborators (Slice 010), Trash & Restore. |
+| `/projects/[slug]/film` | **Film & Series Hub (Deferred Phase 3)** — list Feature Films & Episodic Series (`Season → Episode`), launch Novel-to-Screenplay Adapter. |
+| `/projects/[slug]/film/[prodId]/script` | **Screenplay Editor & Breakdown (Deferred Phase 3)** — TipTap Screenplay mode (`INT./EXT.`, 1/8th-page counter), right Breakdown Inspector, Fountain/FDX/PDF export. |
+| `/projects/[slug]/film/[prodId]/stripboard` | **Stripboard, DOOD & Call Sheets (Deferred Phase 3)** — color-coded shooting-day scheduler, Day-out-of-Days matrix, Call Sheet & Shooting Continuity PDFs. |
+| `/projects/[slug]/film/[prodId]/storyboard` | **Shot List, Storyboard & Browser Animatic (Deferred Phase 3)** — `ShotCard` grid, Storyboard PDF, HTML5 `<canvas>` Timed Animatic player & AI Prompt Shot-Package export. |
+| `/projects/[slug]/settings` | Project metadata, Enabled Modules (`Novel` / `Comic` / `Film`), Book manager, Timeline Calendar/Mode settings, Collaborators (Slice 010), Trash & Restore. |
 | `/me` | User profile, editor preferences (font, size, theme, timezone), password/2FA/connected Google account. |
 
 ## Three-Pane Studio Shell (Desktop) + Responsive Support

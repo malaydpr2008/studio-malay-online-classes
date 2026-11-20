@@ -33,7 +33,7 @@ novel-malay-online-classes/
 │   │   ├── timeline/           # TimelineConfig, TimelineEvent, EventParticipant, Continuity Engine
 │   │   ├── exports/            # DOCX, EPUB, PDF (WeasyPrint), Markdown, Story Bible, ZIP backup/import
 │   │   ├── comics/             # ComicIssue, ComicPage, ComicPanel, BubbleOverlay, Auto-Layout, Renderer (Slices 011–012)
-│   │   └── screenplay/         # (Future Phase 3, deferred — Slices 013–014) Screenplay, Shot List, Storyboard on shared core
+│   │   └── screenplay/         # (Future Phase 3, deferred — Slices 013–015) Screenplay, Breakdown, Stripboard, Storyboard on shared core
 │   └── web/                    # Next.js 16 App Router (TS strict, Tailwind v4)
 │       ├── src/app/            # Auth routes, Dashboard, Studio workspace (/projects/[slug]/...)
 │       ├── src/components/     # Binder, Outliner, Corkboard, TipTap Editor, Story Bible, Swimlane Timeline, Comic Canvas

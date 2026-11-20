@@ -9,7 +9,7 @@ argument-hint: "[NNN] slice number (defaults to the current branch's spec folder
 Quality gate first, paperwork second, GitHub last. Never skip a step to save time.
 
 1. **Locate:** spec folder = `specs/<branch name>/`. Every `tasks.md` item should be `[x]` (except explicitly owner-only steps); finish remaining tasks with `/speckit-implement` first.
-2. **Converge & Independent Audit:** run `/speckit-converge` and implement any appended Convergence tasks. Then invoke `qa-security-reviewer` (every slice) plus `ux-architect` / `story-domain-expert` / `browser` (on UI/creative slices, per `docs/10-agent-team.md`). Resolve every `BLOCK` finding before running the VM gate.
+2. **Converge & Independent Audit:** run `/speckit-converge` and implement any appended Convergence tasks. Then invoke `qa-security-reviewer` (every slice) plus `ux-architect` / `story-domain-expert` / `film-domain-expert` / `browser` as applicable (per `docs/10-agent-team.md`). Resolve every `BLOCK` finding before running the VM gate.
 3. **Verify locally (0 GitHub Actions minutes):** run the full local gate (`just gate` inside the throwaway `ci-base` Incus VM via `hc-gate`, or the repo's verification command once wired). Fix any failure and re-run until PASS. Never merge on a real failing test or broken build.
 4. **Validation record:** write `specs/<slice>/validation.md`:
    - Success Criteria table: target, verification command, measured result, PASS / FAIL / OWNER.

@@ -1,0 +1,8 @@
+node_modules
+.next
+pnpm-lock.yaml
+packages/api-client/src/schema.d.ts
+packages/api-client/schema.yml
+apps/web/playwright-report
+apps/web/test-results
+.gate

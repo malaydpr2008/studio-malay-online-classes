@@ -1,0 +1,10 @@
+# Gate override for compose.ci.yml: publish the throwaway Postgres and Redis on loopback for the API checks.
+#   docker compose -p studio-gate-svc -f compose.ci.yml -f compose.gate.yml up -d --wait postgres redis
+# Ports differ from the main site's gate (15432/16379) so both can run on one machine (research R2).
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${GATE_PG_PORT:-25432}:5432"
+  redis:
+    ports:
+      - "127.0.0.1:${GATE_REDIS_PORT:-26379}:6379"

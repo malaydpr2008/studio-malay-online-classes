@@ -1,0 +1,59 @@
+openapi: 3.0.3
+info:
+  title: Story Studio API
+  version: 1.0.0
+  description: 'Private API of studio.malayonlineclasses.in. Contract: docs/13-api.md.'
+paths:
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      description: Liveness and readiness for hc-watch and the gate (home-cloud Contract
+        "Health checks").
+      tags:
+      - core
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+components:
+  schemas:
+    CheckStatusEnum:
+      enum:
+      - ok
+      - error
+      type: string
+      description: |-
+        * `ok` - ok
+        * `error` - error
+    Health:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/CheckStatusEnum'
+        checks:
+          $ref: '#/components/schemas/HealthChecks'
+        version:
+          type: string
+      required:
+      - checks
+      - status
+      - version
+    HealthChecks:
+      type: object
+      properties:
+        database:
+          $ref: '#/components/schemas/CheckStatusEnum'
+        redis:
+          $ref: '#/components/schemas/CheckStatusEnum'
+      required:
+      - database
+      - redis

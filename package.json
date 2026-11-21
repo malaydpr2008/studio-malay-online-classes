@@ -1,0 +1,16 @@
+{
+  "name": "studio-malay-online-classes",
+  "private": true,
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "format": "prettier --write \"apps/web/**/*.{ts,tsx,mjs,json,css}\" \"packages/api-client/**/*.{ts,mjs,json}\" \"*.json\"",
+    "format:check": "prettier --check \"apps/web/**/*.{ts,tsx,mjs,json,css}\" \"packages/api-client/**/*.{ts,mjs,json}\" \"*.json\""
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10",
+    "prettier-plugin-tailwindcss": "^0.8.1"
+  }
+}

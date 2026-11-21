@@ -3,7 +3,7 @@
 # machine needs only Docker, git and `just`. Built by scripts/gate/gate.sh with versions taken from the repo:
 #   PLAYWRIGHT_VERSION = @playwright/test in pnpm-lock.yaml (browsers match the tests)
 #   PNPM_VERSION       = root package.json "packageManager"
-# Docker Compose runs on the gate machine (bind mounts need its paths); only the e2e step gets the socket.
+# Docker Compose runs on the gate machine; this image never talks to Docker (it joins the stacks' networks).
 ARG PLAYWRIGHT_VERSION=1.64.1
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble
 
@@ -44,6 +44,3 @@ WORKDIR /work
 
 # Router check (scripts/check-router.sh): the same Caddy image compose runs
 COPY --from=caddy:2-alpine /usr/bin/caddy /usr/local/bin/caddy
-# Docker CLI + compose plugin for the e2e step
-COPY --from=docker:28-cli /usr/local/bin/docker /usr/local/bin/docker
-COPY --from=docker:28-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose

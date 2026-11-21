@@ -3,13 +3,15 @@
 # Checks the committed HEAD on a machine with only Docker (with compose), git and `just`:
 #   1. clones HEAD into a work folder on local disk (uncommitted changes are NOT tested: the gate checks a commit)
 #   2. builds the pinned toolbox image (infra/docker/gate/Dockerfile)
-#   3. starts throwaway Postgres + Redis (compose.ci.yml + compose.gate.yml)
+#   3. starts throwaway Postgres + Redis (compose.ci.yml, project studio-gate-svc)
 #   4. runs every step of scripts/gate/steps.sh in the toolbox; e2e starts the compose.ci.yml stack first
 #   5. prints a summary ("GATE <sha> PASS|FAIL", read by home-cloud's hc-gate) and removes everything it started
 # Exit: 0 all passed · 1 a step failed · 2 setup error (Docker missing, clone or image build failed, interrupted).
 # Logs: .gate/logs/<step>.log in the repo (hc-gate copies them from there).
-# Names and ports differ from the main site's gate so both can run on one machine (research R2):
-#   GATE_PG_PORT=25432 GATE_REDIS_PORT=26379 GATE_HTTP_PORT=8090 GATE_MAILPIT_PORT=8035 (override if taken)
+# Check containers join the throwaway stacks' own Docker networks and use service names (postgres, redis,
+# caddy), so the gate publishes no database ports and works with rootless Docker (the dev VM), Docker in WSL
+# (the first PC) and the hc-gate VM alike. Project names differ from the main site's gate (research R2);
+# the CI stack's published web/mail ports (GATE_HTTP_PORT=8090, GATE_MAILPIT_PORT=8035) are only for looking.
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "gate: run inside the repo" >&2; exit 2; }
@@ -24,21 +26,18 @@ LOGS="$ROOT/.gate/logs"
 GATE_HOME="${GATE_WORK_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/studio-gate}"
 WORK="$GATE_HOME/work"
 IMAGE="studio-gate:${SHA:0:12}"
-export GATE_PG_PORT="${GATE_PG_PORT:-25432}"
-export GATE_REDIS_PORT="${GATE_REDIS_PORT:-26379}"
 export CI_HTTP_PORT="${GATE_HTTP_PORT:-8090}"
 export CI_MAILPIT_PORT="${GATE_MAILPIT_PORT:-8035}"
-export CI_SITE_URL="http://127.0.0.1:$CI_HTTP_PORT"
-SVC="docker compose -p studio-gate-svc -f infra/docker/compose.ci.yml -f infra/docker/compose.gate.yml"
+SVC="docker compose -p studio-gate-svc -f infra/docker/compose.ci.yml"
+SVC_NET="studio-gate-svc_default"
+E2E_NET="studio-gate-e2e_default"
 START=$SECONDS
 
 # shellcheck source=scripts/gate/steps.sh
 source "$ROOT/scripts/gate/steps.sh"
 
-box() { # box <log file> <command>: run a command in the toolbox, in the clone, on the host network
-  local docker_sock=()
-  [ "${BOX_DOCKER:-0}" = 1 ] && docker_sock=(-v "${DOCKER_SOCK:-/var/run/docker.sock}":/var/run/docker.sock)
-  docker run --rm --network host "${docker_sock[@]}" \
+box() { # box <log file> <command>: run a command in the toolbox, in the clone, on a stack's network
+  docker run --rm --network "${BOX_NET:-$SVC_NET}" \
     -v "$WORK":/work -w /work \
     -v studio-gate-uv:/cache/uv -v studio-gate-pnpm:/cache/pnpm \
     -e CI=true -e CI_GATE=1 \
@@ -46,10 +45,10 @@ box() { # box <log file> <command>: run a command in the toolbox, in the clone, 
     -e UV_PROJECT_ENVIRONMENT=/work/apps/api/.venv \
     -e DJANGO_SECRET_KEY=ci-only-not-secret-0123456789-abcdefghijklmnopqrstuvwxyz \
     -e DJANGO_ALLOWED_HOSTS=localhost \
-    -e DATABASE_URL="postgres://studio:studio@127.0.0.1:$GATE_PG_PORT/studio_db" \
-    -e CACHE_URL="redis://127.0.0.1:$GATE_REDIS_PORT/3" \
-    -e CELERY_BROKER_URL="redis://127.0.0.1:$GATE_REDIS_PORT/4" \
-    -e E2E_BASE_URL="$CI_SITE_URL" \
+    -e DATABASE_URL="postgres://studio:studio@postgres:5432/studio_db" \
+    -e CACHE_URL="redis://redis:6379/3" \
+    -e CELERY_BROKER_URL="redis://redis:6379/4" \
+    -e E2E_BASE_URL="http://caddy" \
     "$IMAGE" bash -c "$2" >>"$1" 2>&1
 }
 
@@ -109,7 +108,7 @@ for entry in "${GATE_STEPS[@]}"; do
     else
       echo "gate: e2e (starting the CI stack; this is the slow step)"
       if ( cd "$WORK" && APP_VERSION="$SHA" timeout 1800 bash -c "$GATE_E2E_UP" ) >>"$log" 2>&1 \
-        && BOX_DOCKER=1 box "$log" "timeout 1800 bash -c '$cmd'"; then
+        && BOX_NET="$E2E_NET" box "$log" "timeout 1800 bash -c '$cmd'"; then
         result=PASS
       else
         result=FAIL

@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info: {title: Story Studio API (Slice 000 subset), version: 0.0.0}
+paths:
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      tags: [core]
+      security: []
+      responses:
+        '200': {description: All checks ok, content: {application/json: {schema: {$ref: '#/components/schemas/Health'}}}}
+        '503': {description: At least one check failed, content: {application/json: {schema: {$ref: '#/components/schemas/Health'}}}}
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, checks, version]
+      properties:
+        status: {type: string, enum: [ok, error]}
+        checks:
+          type: object
+          required: [database, redis]
+          properties:
+            database: {type: string, enum: [ok, error]}
+            redis: {type: string, enum: [ok, error]}
+        version: {type: string, example: "v2026.11.22"}

@@ -8,8 +8,9 @@ Each decision: what, why, alternatives rejected.
 - **Rejected:** GitHub-Actions-only multi-job workflow (would duplicate the CI definition, Constitution VIII).
 
 ## R2 · Separate names and ports from the sibling
-- **Decision:** projects `studio-gate-svc` / `studio-gate-e2e`; ports 25432, 26379, 8090, 8035; image `studio-gate:<sha12>`; volumes `studio-gate-uv`, `studio-gate-pnpm`. Dev stack project `studio-dev`, HTTP port 8180, Mailpit 8125.
+- **Decision:** projects `studio-gate-svc` / `studio-gate-e2e`; image `studio-gate:<sha12>`; volumes `studio-gate-uv`, `studio-gate-pnpm`. Check containers join the stacks' networks (`studio-gate-svc_default`, `studio-gate-e2e_default`) and use service names, so no database ports are published; the CI stack publishes only web 8090 and Mailpit 8035 on loopback (for looking). Dev stack project `studio-dev`, HTTP port 8180, Mailpit 8125.
 - **Why:** `dev-pc` runs both repos' PR checks (R23) and the dev VM may run both dev stacks.
+- **Changed during implementation (2026-11-22):** the first design published Postgres/Redis on loopback (25432/26379) like the sibling, with `compose.gate.yml`. With rootless Docker in the dev VM, a `--network host` container can't reach those ports, so the gate now joins the compose networks instead; `compose.gate.yml` was removed.
 
 ## R3 · Gate steps
 - **Decision:** `router-config, api-lint, api-types, api-migrations, api-tests, api-schema, web-lint, web-format, web-types, web-unit, web-build, client-fresh, e2e`.

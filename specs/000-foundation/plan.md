@@ -99,7 +99,7 @@ apps/web/
 packages/api-client/
 ├── package.json  tsconfig.json  scripts/generate.mjs  schema.yml  src/schema.d.ts (generated)  src/index.ts
 infra/docker/
-├── compose.dev.yml  compose.ci.yml  compose.gate.yml
+├── compose.dev.yml  compose.ci.yml
 ├── caddy/ Caddyfile.dev  Caddyfile.prod
 ├── ci/ init-extensions.sql
 └── gate/ Dockerfile
@@ -113,7 +113,7 @@ scripts/check-router.sh                      # caddy validate on both Caddyfiles
 
 ## Key Design Decisions (details in [research.md](research.md))
 
-1. **Gate = sibling's proven design** (clone `HEAD` → pinned toolbox → throwaway Postgres/Redis → steps → summary → cleanup), with Story Studio names: Compose projects `studio-gate-svc`, `studio-gate-e2e`; ports Postgres `25432`, Redis `26379`, E2E HTTP `8090`, Mailpit `8035`; image `studio-gate:<sha12>`; cache volumes `studio-gate-uv`, `studio-gate-pnpm`. Overridable with env vars like the sibling.
+1. **Gate = sibling's proven design** (clone `HEAD` → pinned toolbox → throwaway Postgres/Redis → steps → summary → cleanup), with Story Studio names: Compose projects `studio-gate-svc`, `studio-gate-e2e`; image `studio-gate:<sha12>`; cache volumes `studio-gate-uv`, `studio-gate-pnpm`. Check containers join the stacks' Docker networks (research R2, changed during implementation); the clone lives on local disk (`~/.cache/studio-gate/work`).
 2. **Gate steps** (in order): `router-config`, `api-lint`, `api-types`, `api-migrations`, `api-tests`, `api-schema`, `web-lint`, `web-format`, `web-types`, `web-unit`, `web-build`, `client-fresh`, `e2e`. No parity script (the workflow has one job that runs `just gate`, so they cannot drift).
 3. **Toolbox** = sibling's Dockerfile minus ffmpeg/Chrome/search model; plus `libraqm0`, `fonts-noto-core` (Devanagari) for later slices; Playwright Chromium only.
 4. **Workflow**: `on: pull_request` + `push: main` + `workflow_dispatch`; `runs-on: [self-hosted, linux, x64, dev-pc]`; `permissions: contents: read`; `concurrency` per ref; `timeout-minutes: 60`; steps: checkout → `just gate` with `GATE_HTTP_PORT` etc. defaults → upload nothing (logs stay on the runner).

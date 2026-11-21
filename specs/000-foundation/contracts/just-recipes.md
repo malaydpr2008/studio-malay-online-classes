@@ -25,4 +25,5 @@ All recipes except `gate` run **inside the dev VM** (`sudo hc-dev exec studio-ma
 | `seed-golden` | Prints `nothing to seed until Slice 001` (exit 0) | 000 → real in 001 |
 | `gate` | `bash scripts/gate/gate.sh` | 000 |
 
-Environment overrides for `gate`: `GATE_PG_PORT` (25432), `GATE_REDIS_PORT` (26379), `GATE_HTTP_PORT` (8090), `GATE_MAILPIT_PORT` (8035).
+Environment overrides for `gate`: `GATE_HTTP_PORT` (8090) and `GATE_MAILPIT_PORT` (8035) for the CI stack's loopback ports; `GATE_WORK_DIR` (default `~/.cache/studio-gate`) for the clone.
+Web checks (`web-lint`, `web-test`, `web-format`, `gen-client`) run in a throwaway web container (`docker compose run --rm`), not next to the dev server, which would exceed its memory limit.

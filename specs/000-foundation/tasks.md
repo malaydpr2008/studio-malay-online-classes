@@ -55,7 +55,7 @@
 **Independent test**: clean commit → PASS; trial failing test → FAIL exit 1; nothing left running.
 
 - [ ] T025 [US2] `infra/docker/caddy/Caddyfile.prod` (routes `/api/*`, `/_allauth/*`, `/admin/*` → api; `/internal-media/*` internal-only; rest → web; CSP without `unsafe-eval`, nosniff, Referrer-Policy `strict-origin-when-cross-origin`, Permissions-Policy, `request_body max_size 50MB`) — Source: FR-010
-- [ ] T026 [US2] `infra/docker/compose.ci.yml` (production-like: built images, gunicorn, `Caddyfile.prod`, postgres/redis/mailpit, port `${CI_HTTP_PORT:-8090}`), `compose.gate.yml` (loopback ports 25432/26379) — Source: plan Decision 1; FR-009
+- [ ] T026 [US2] `infra/docker/compose.ci.yml` (production-like: built images, gunicorn, `Caddyfile.prod`, postgres/redis/mailpit, port `${CI_HTTP_PORT:-8090}`), ~~`compose.gate.yml`~~ (dropped: the gate joins the stacks' networks, research R2) — Source: plan Decision 1; FR-009
 - [ ] T027 [P] [US2] `scripts/check-router.sh` (`caddy validate` on both Caddyfiles with the adapter) — Source: research R3
 - [ ] T028 [P] [US2] E2E `apps/web/e2e/smoke.spec.ts` (home in light/sepia/dark + axe, API status visible, `/healthz` 200) and `e2e/headers.spec.ts` (CSP no `unsafe-eval`, nosniff, Referrer-Policy; `/internal-media/x` 404; `/api/v1/health/` 200 via Caddy) — Source: FR-014
 - [ ] T029 [US2] `infra/docker/gate/Dockerfile` (research R4) — Source: research R4

@@ -2,7 +2,7 @@
 
 Self-hosted, private studio for whole story **universes**: novels, novellas, short stories and anthologies with a deep Story Bible (built-in + custom kinds), media galleries and maps, a timeline that tracks where everyone is and what they know (world state + continuity engine), a two-way offline Project Folder, and later automatic comics from stories (then films). Repo `malaydpr2008/studio-malay-online-classes`, developed on the home Ubuntu 26.04 server alongside `home-cloud` and `malay-online-classes`.
 
-The constitution `.specify/memory/constitution.md` (v1.3.0) wins over everything else. Keep `GEMINI.md` (strictly under 24 KB) and `CLAUDE.md` in sync.
+The constitution `.specify/memory/constitution.md` (v1.3.1) wins over everything else. Keep `GEMINI.md` (strictly under 24 KB) and `CLAUDE.md` in sync.
 
 ## Implementing anything? Start here
 1. `docs/guides/00-start-here.md` — authority order, how to start a slice, what never to do, when to stop and ask.
@@ -18,7 +18,7 @@ Specs cite docs as `path §section`. Never build anything marked **Reserved**.
 - **Hosting:** Docker Compose stack `studio-prod` (≤ 1.5 GiB steady-state) in `home-cloud`'s `apps` VM, behind the existing Cloudflare Tunnel.
 
 ## Current status (2026-11-22)
-- **Planning:** complete and implementer-ready — docs `00`–`15`, `docs/domain/00`–`10`, `docs/guides/00`–`04`, ADRs `0001`–`0013`, constitution v1.3.0, 7-agent team.
+- **Planning:** complete and implementer-ready — docs `00`–`15`, `docs/domain/00`–`10`, `docs/guides/00`–`04`, ADRs `0001`–`0013`, constitution v1.3.1, 7-agent team.
 - **Order:** novel first (`000`–`013`), comics (`014`–`016`), film (`017`–`019`, deferred), AI node on a second PC (`020`, deferred), video/audio (`021`, blocked until static IP without Cloudflare).
 - **Next slice:** `000` — Foundation & Local CI Gate. Start with `/slice-kickoff 000`.
 - **Owner to confirm at Slice 011 kickoff:** Offline Project Folder layout (DRAFT v0 in `docs/14-offline-project-folder.md` §3).

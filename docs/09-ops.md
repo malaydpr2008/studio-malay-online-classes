@@ -30,23 +30,26 @@ Because `studio_db` runs on the host's native PostgreSQL 17 and artwork lives on
 ## 3. Local Development & Zero-Minute Local CI on This PC
 The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv` installed directly on the host OS. Therefore:
 
-### A. Day-to-Day Development (the dev VM, `home-cloud` S22 — before Slice 000)
+### A. Day-to-Day Development (the dev VM, `home-cloud` S22)
 - The memory-limited development VM that `home-cloud` S22 builds for the app and Studio (size from S22's measurements; the server is short of memory, D20), mount-sharing `/home/malay-dixit/AI_Lab/studio-malay-online-classes`, runs Docker Compose (`compose.dev.yml`) with hot-reloading Next.js, Django, local Postgres 17, Redis, and Mailpit.
-- Keeps the Ubuntu production host 100% clean and gives < 5 second fast feedback (`just lint`, `just test`, `just typecheck`) while coding!
+- Keeps the Ubuntu production host clean. Daily commands: `README.md` ("Daily workflow").
+- **Dev VM rules learned in Slice 000:** programs can't be executed from the shared repo folder ("Bad address") and SQLite databases there fail ("disk I/O error"). So virtualenvs, caches and the gate's work clone live on the VM's own disk or inside containers; the API reloader and Next.js watch by polling (`WATCHFILES_FORCE_POLLING`, `WATCHPACK_POLLING`); web checks run in throwaway containers (`docker compose run`) so they don't share the dev server's memory limit.
 - Stopped automatically when not coding so it consumes 0 RAM during idle/production hours.
 
 ### B. Full CI & Deploy Gate (`just gate` via Multi-Repo `hc-gate` — 0 GitHub Minutes!)
-- `home-cloud/infra/gate/bin/hc-gate` is extended in Slice 000 from single-repo hardcoded `malay-online-classes` to a clean multi-repo config (`/etc/home-cloud/gate-repos.json` supporting both `malay-online-classes` and `studio-malay-online-classes`).
+- `home-cloud/infra/gate/bin/hc-gate` was extended in Slice 000 (owner-authorised `home-cloud` PR, 2026-11-22) to read `infra/gate/repos.json` (installed at `/usr/local/lib/home-cloud/gate/repos.json`): repo `app` (the website, unchanged paths, the only one deployed) and repo `studio` (own read-only deploy key `/etc/home-cloud/gate-deploy-key-studio`, mirror `studio.git`, state `state-studio.json`, deployable file `/var/lib/home-cloud/studio-deployable` that nothing reads until Slice 012, run folders `/srv/hdd/ci/runs/<utc>-studio-<sha12>`). `poll` tests the website first. Story Studio setup errors go to `last-error-studio` and never trigger `hc-watch` alerts. Commands: `sudo hc-gate status`, `sudo hc-gate run --repo studio [--retry|--trial-failing]`.
 - Both repos share the **exact same single-run lock** (`/run/home-cloud-gate.lock`), **`ci-base` VM image**, **`br-ci` strict firewall** (internet only — blocks host, LAN, `apps` VM, and PostgreSQL!), and **lowest CPU/disk priority** (`4 vCPU`, `7 GiB`).
 - `just gate` inside `studio-malay-online-classes` runs every check in one pinned toolbox (`infra/docker/gate/Dockerfile`):
+  0. Router config (`caddy validate` on both Caddyfiles)
   1. API lint & format (`ruff check`, `ruff format --check`)
   2. API static types (`mypy`)
   3. Django migrations check (`makemigrations --check --dry-run`)
-  4. API & Continuity Engine tests (`pytest` — including Devanagari PDF/image rendering with `REQUIRE_RAQM=true`)
+  4. API tests (`pytest`; Devanagari PDF/image rendering tests with `REQUIRE_RAQM=true` from Slice 011)
   5. OpenAPI schema validation (`spectacular --validate --fail-on-warn`) & generated TS client freshness (`git diff --exit-code packages/api-client`)
   6. Web lint (`eslint` incl. `jsx-a11y`), format (`prettier`), TypeScript (`typecheck`), unit tests (`vitest` incl. AA token contrast)
   7. Next.js production build (`pnpm --filter web build`)
   8. Playwright E2E smoke & feature suite against `compose.ci.yml` (`Caddyfile.prod` + real headers/CSP!)
+- **How the gate isolates itself:** it tests the committed `HEAD` in a clone on local disk (`~/.cache/studio-gate/work`), runs every check in the pinned toolbox image, and the check containers join the throwaway stacks' own Docker networks (`studio-gate-svc_default`, `studio-gate-e2e_default`) instead of using published ports. So it works the same with rootless Docker (dev VM), Docker in WSL (`dev-pc`) and the `hc-gate` VM, and never collides with the main site's gate (`moc-gate-*`). Logs: `.gate/logs/<step>.log`.
 - **PR branches are not tested here (`home-cloud` D20, 2026-11-21):** `.github/workflows/ci.yml` runs the same `just gate` on the first PC's self-hosted runner `dev-pc` (no billed minutes). `hc-gate` tests only new `main` commits, and only its result decides a deploy (the first PC is untrusted, D16/D17).
 
 ## 4. Monitoring & Alerts (`hc-watch`)

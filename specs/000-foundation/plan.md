@@ -152,7 +152,7 @@ scripts/check-router.sh                      # caddy validate on both Caddyfiles
 
 ## `home-cloud` Impact
 
-Separate PR in `home-cloud` (owner-authorised; Clarifications): multi-repo `hc-gate`, new deploy key, `apply.sh` update, README, coordination log (new R24 row Done + Log row; R23 Studio part (2) acknowledged as "workflow written; runner registration is the owner's"). Main site's gate must behave exactly as before: proven by `sudo hc-gate status` output unchanged and one `sudo hc-gate run --quick pass` (repo `app`).
+Separate PR in `home-cloud` (owner-authorised; Clarifications): multi-repo `hc-gate`, new deploy key, `apply.sh` update, README, coordination log (new R24 row Done + Log row; R23 Studio part (2) acknowledged as "workflow written; runner registration is the owner's"). Main site's gate must behave exactly as before: same paths, state and deployable formats, deploy trigger, `last-error` alerting and `status` exit code (proven by comparing `sudo hc-gate status` before/after: only a new `repo` column in the results and a Studio block were added; nothing parses that output) and the website's poll result unchanged.
 
 ## Complexity Tracking
 

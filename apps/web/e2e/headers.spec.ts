@@ -27,6 +27,19 @@ test.describe("production router", () => {
     expect(response.headers()["cache-control"]).toContain("no-store");
   });
 
+  test("request bodies over 50 MB are refused (below Cloudflare's 100 MB)", async ({ request }) => {
+    const response = await request.post("/api/v1/health/", {
+      data: Buffer.alloc(51 * 1024 * 1024),
+      headers: { "content-type": "application/octet-stream" },
+    });
+    expect(response.status()).toBe(413);
+  });
+
+  test("auth responses are never cached by shared caches", async ({ request }) => {
+    const response = await request.get("/_allauth/browser/v1/config");
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  });
+
   test("internal media is unreachable from outside", async ({ request }) => {
     const response = await request.get("/internal-media/any/file.png");
     expect(response.status()).toBe(404);

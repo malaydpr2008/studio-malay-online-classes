@@ -33,9 +33,6 @@ SVC_NET="studio-gate-svc_default"
 E2E_NET="studio-gate-e2e_default"
 START=$SECONDS
 
-# shellcheck source=scripts/gate/steps.sh
-source "$ROOT/scripts/gate/steps.sh"
-
 box() { # box <log file> <command>: run a command in the toolbox, in the clone, on a stack's network
   docker run --rm --network "${BOX_NET:-$SVC_NET}" \
     -v "$WORK":/work -w /work \
@@ -61,7 +58,7 @@ remove_work() {
 }
 
 cleanup() {
-  ( cd "$WORK" 2>/dev/null && eval "$GATE_E2E_DOWN" ) >/dev/null 2>&1
+  [ -n "${GATE_E2E_DOWN:-}" ] && ( cd "$WORK" 2>/dev/null && eval "$GATE_E2E_DOWN" ) >/dev/null 2>&1
   ( cd "$WORK" 2>/dev/null && $SVC down -v --remove-orphans ) >/dev/null 2>&1
   remove_work
 }
@@ -78,8 +75,11 @@ find "${LOGS:?}" -maxdepth 1 -name '*.log' -type f -delete
 git clone --quiet --no-hardlinks "$ROOT" "$WORK" && git -C "$WORK" checkout --quiet "$SHA" \
   || { echo "gate: could not clone HEAD" >&2; exit 2; }
 
-PW_VERSION="$(grep -A2 "'@playwright/test':" pnpm-lock.yaml | sed -n 's/ *version: *//p' | head -1)"
-PNPM_VERSION="$(sed -n 's/.*"packageManager": *"pnpm@\([^"]*\)".*/\1/p' package.json)"
+# Steps and versions come from the clean clone, so uncommitted edits can never change what is tested.
+# shellcheck source=scripts/gate/steps.sh
+source "$WORK/scripts/gate/steps.sh" || { echo "gate: no scripts/gate/steps.sh in $SHA" >&2; exit 2; }
+PW_VERSION="$(grep -A2 "'@playwright/test':" "$WORK/pnpm-lock.yaml" | sed -n 's/ *version: *//p' | head -1)"
+PNPM_VERSION="$(sed -n 's/.*"packageManager": *"pnpm@\([^"]*\)".*/\1/p' "$WORK/package.json")"
 echo "gate: building the toolbox (Playwright $PW_VERSION, pnpm $PNPM_VERSION)"
 docker build --progress=plain -t "$IMAGE" \
   --build-arg PLAYWRIGHT_VERSION="$PW_VERSION" --build-arg PNPM_VERSION="$PNPM_VERSION" \
@@ -124,6 +124,10 @@ for entry in "${GATE_STEPS[@]}"; do
   [ "$name" = web-build ] && [ "$result" = FAIL ] && build_ok=0
   NAMES+=("$name"); RESULTS+=("$result"); TIMES+=($((SECONDS - t0)))
 done
+
+# Keep only this run's toolbox image; older ones (other commits) would pile up on the machine.
+docker images studio-gate --format '{{.Repository}}:{{.Tag}}' | grep -v ":${SHA:0:12}\$" \
+  | xargs -r docker rmi >/dev/null 2>&1
 
 overall=PASS; [ "$failed" -eq 1 ] && overall=FAIL
 echo

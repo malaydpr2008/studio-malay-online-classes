@@ -25,6 +25,7 @@ When done: `sudo hc-dev stop` (gives memory back to the website).
 
 ## 4. PR checks on the first PC (owner, once, at the first PC's keyboard)
 GitHub → `studio-malay-online-classes` → Settings → Actions → Runners → New self-hosted runner (Linux x64). Install it in the same WSL distro used for the main site's runner, in a separate folder (e.g. `~/actions-runner-studio`), with labels `dev-pc` (plus the default `self-hosted, linux, x64`), and run it as a service. No secrets are needed.
+Also: Settings → Actions → General → *Fork pull request workflows from outside collaborators* → **Require approval for all outside collaborators** (the workflow itself also refuses fork PRs).
 
 ## 5. Go-live gate on the server
 `sudo hc-gate status` shows both repos; `sudo hc-gate run --repo studio` tests Story Studio's newest `main` now.

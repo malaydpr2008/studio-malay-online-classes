@@ -4,8 +4,9 @@
 	auto_https off
 	admin localhost:2019
 	servers {
-		# Only cloudflared (prod) or the Docker host (CI) talk to Caddy. Behind the tunnel the visitor's
-		# address is Cloudflare's CF-Connecting-IP.
+		# Only cloudflared (prod) or the Docker host (CI) talk to Caddy: it publishes no port in production and sits
+		# on private Docker networks only. Behind the tunnel the visitor's address is Cloudflare's CF-Connecting-IP.
+		# Slice 012: narrow this to the edge network's subnet before any per-IP rate limit relies on it.
 		trusted_proxies static private_ranges
 		client_ip_headers CF-Connecting-IP
 	}
@@ -50,8 +51,9 @@
 
 	@api path /api/* /_allauth/* /admin/*
 	handle @api {
-		# private data: never in a shared cache unless the API says otherwise
+		# private data: never in a shared cache unless the API says otherwise (sessions go through /_allauth/)
 		header /api/* ?Cache-Control "private, no-store"
+		header /_allauth/* ?Cache-Control "private, no-store"
 		reverse_proxy api:8000 {
 			import upstream
 		}

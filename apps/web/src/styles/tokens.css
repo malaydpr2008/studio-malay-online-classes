@@ -1,0 +1,74 @@
+/*
+ * Story Studio design tokens — the ONLY place raw colours may appear (docs/07-ui-and-information-architecture.md §5).
+ * Three themes on <html data-theme="light|sepia|dark">. tests/tokens-contrast.test.ts checks WCAG 2.2 AA
+ * for every text/background and UI/background pair, and that src/styles/tokens.ts mirrors these values.
+ */
+:root,
+:root[data-theme="light"] {
+  --bg-canvas: #f3efe6;
+  --bg-paper: #fffdf8;
+  --bg-panel: #ece6da;
+  --text-primary: #1f1b16;
+  --text-muted: #5a5247;
+  --accent-ink: #1d4b75;
+  --border-subtle: #867b69;
+  --focus-ring: #1d4b75;
+  --status-idea: #6f6a61;
+  --status-outline: #8a5a00;
+  --status-first-draft: #9a4a12;
+  --status-revised: #2d5f8a;
+  --status-finalized: #2e6b3a;
+  --conflict-error: #b3261e;
+  --conflict-warning: #8a5a00;
+  --conflict-info: #2d5f8a;
+  --canon-draft: #6f6a61;
+  --canon-alternate: #6a3d8f;
+  --canon-retired: #7a7468;
+  color-scheme: light;
+}
+
+:root[data-theme="sepia"] {
+  --bg-canvas: #eadfc8;
+  --bg-paper: #f5ebd7;
+  --bg-panel: #e4d5b8;
+  --text-primary: #33281c;
+  --text-muted: #5e4d3a;
+  --accent-ink: #6e3510;
+  --border-subtle: #85705a;
+  --focus-ring: #6e3510;
+  --status-idea: #6b5e4e;
+  --status-outline: #7d5100;
+  --status-first-draft: #8c4210;
+  --status-revised: #2b587f;
+  --status-finalized: #2b6234;
+  --conflict-error: #a3221b;
+  --conflict-warning: #7d5100;
+  --conflict-info: #2b587f;
+  --canon-draft: #6b5e4e;
+  --canon-alternate: #633a85;
+  --canon-retired: #6e6150;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg-canvas: #141518;
+  --bg-paper: #1c1e23;
+  --bg-panel: #24272d;
+  --text-primary: #ece7de;
+  --text-muted: #aba499;
+  --accent-ink: #93bdeb;
+  --border-subtle: #6c717b;
+  --focus-ring: #93bdeb;
+  --status-idea: #a39d93;
+  --status-outline: #e0b450;
+  --status-first-draft: #ee9a5f;
+  --status-revised: #7fb2e5;
+  --status-finalized: #7cc88c;
+  --conflict-error: #f2837a;
+  --conflict-warning: #e0b450;
+  --conflict-info: #7fb2e5;
+  --canon-draft: #a39d93;
+  --canon-alternate: #c19be6;
+  --canon-retired: #8f8a82;
+  color-scheme: dark;
+}

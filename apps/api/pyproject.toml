@@ -1,0 +1,79 @@
+[project]
+name = "studio-api"
+version = "0.1.0"
+description = "Story Studio API (Django + DRF)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django~=5.2",
+    "djangorestframework~=3.16",
+    "drf-spectacular>=0.28",
+    "django-environ>=0.12",
+    "django-redis>=5.4",
+    "celery[redis]~=5.5",
+    "psycopg[binary]~=3.2",
+    "regex>=2024.11",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-django>=4.9",
+    "factory-boy>=3.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "django-stubs>=5.1",
+    "djangorestframework-stubs>=3.15",
+    "watchfiles>=1.0",
+]
+prod = [
+    "gunicorn>=23",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+# --ds wins over a DJANGO_SETTINGS_MODULE exported by compose or `just`
+addopts = "-q --reuse-db --ds=config.settings.test"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ", "S", "SIM", "RUF"]
+ignore = [
+    "RUF012", # mutable class attributes are idiomatic for DRF/Django (permission_classes, Meta)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106", "S107", "S603"] # asserts, dummy secrets, subprocess in tests
+"config/settings/*.py" = ["F405"]                        # star import from base settings
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "core"]
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_optional = true
+exclude = ['migrations/', '[.]venv/']
+
+[[tool.mypy.overrides]]
+module = ["*.tests.*", "conftest"]
+disallow_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["environ.*", "celery.*", "drf_spectacular.*", "django_redis.*", "regex.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"

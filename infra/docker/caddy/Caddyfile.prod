@@ -1,0 +1,67 @@
+# Production router (also used by compose.ci.yml, so the gate's E2E checks the real headers and CSP).
+# Production: cloudflared → caddy:80 only (docs/01-architecture.md). Spec FR-010.
+{
+	auto_https off
+	admin localhost:2019
+	servers {
+		# Only cloudflared (prod) or the Docker host (CI) talk to Caddy: it publishes no port in production and sits
+		# on private Docker networks only. Behind the tunnel the visitor's address is Cloudflare's CF-Connecting-IP.
+		# Slice 012: narrow this to the edge network's subnet before any per-IP rate limit relies on it.
+		trusted_proxies static private_ranges
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+# Security headers on documents (not on /_next/static/*, where a CSP has no effect). `defer` makes ours win.
+# No 'unsafe-eval' anywhere. 'unsafe-inline' for scripts: Next.js App Router streams inline scripts.
+(security_headers) {
+	header @documents {
+		defer
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'self' https://accounts.google.com; base-uri 'self'; object-src 'none'; manifest-src 'self'; worker-src 'self' blob:"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+}
+
+(upstream) {
+	header_up X-Forwarded-For {client_ip}
+}
+
+:80 {
+	encode zstd gzip
+
+	# Uploads and imports are capped below Cloudflare's 100 MB request limit (docs/13-api.md §9).
+	request_body {
+		max_size 50MB
+	}
+
+	@documents not path /_next/static/*
+	import security_headers
+	header /_next/static/* -Server
+
+	# Private media: reachable only through Django's X-Accel-Redirect (Slice 006), never from outside.
+	handle /internal-media/* {
+		respond 404
+	}
+
+	@api path /api/* /_allauth/* /admin/*
+	handle @api {
+		# private data: never in a shared cache unless the API says otherwise (sessions go through /_allauth/)
+		header /api/* ?Cache-Control "private, no-store"
+		header /_allauth/* ?Cache-Control "private, no-store"
+		reverse_proxy api:8000 {
+			import upstream
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			import upstream
+		}
+	}
+}

@@ -1,0 +1,131 @@
+# Story Studio dev stack — runs INSIDE the dev VM (home-cloud S22), never on the server host.
+#   sudo hc-dev exec studio-malay-online-classes -- just dev-up
+# Source is bind-mounted; the VM sees host edits but not file events, so watchers poll.
+# Memory limits keep the whole stack under ~2.6 GiB (spec FR-017).
+# Rootless Docker in the dev VM: container root = the VM user `dev` = your account on the host, so
+# web/api/worker run as root inside their containers and every file they write stays yours.
+name: studio-dev
+
+x-api-env: &api-env
+  DJANGO_SETTINGS_MODULE: config.settings.dev
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-not-secret-0123456789-abcdefghijklmnopqrstuvwxyz-dev}
+  DJANGO_ALLOWED_HOSTS: "*"
+  DATABASE_URL: postgres://studio:studio@postgres:5432/studio_db
+  CACHE_URL: redis://redis:6379/3
+  CELERY_BROKER_URL: redis://redis:6379/4
+  EMAIL_URL: smtp://mailpit:1025
+  APP_VERSION: dev
+  SITE_URL: ${SITE_URL:-http://localhost:8180}
+  # the dev VM gets no file events from the host share: the API reloader must poll
+  WATCHFILES_FORCE_POLLING: "true"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${DEV_HTTP_PORT:-8180}:80"
+    volumes:
+      - ./caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+    depends_on:
+      web: { condition: service_started }
+      api: { condition: service_healthy }
+    mem_limit: 64m
+
+  web:
+    user: "0:0"
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: dev
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      WATCHPACK_POLLING: "true"
+      DEV_ORIGIN_HOSTS: ${DEV_ORIGIN_HOSTS:-}
+    volumes:
+      - ../../apps/web:/repo/apps/web
+      - ../../packages/api-client:/repo/packages/api-client
+      # repo-root Prettier settings, so `just web-format` formats exactly like the gate
+      - ../../.prettierrc.json:/repo/.prettierrc.json:ro
+      - ../../.prettierignore:/repo/.prettierignore:ro
+      - /repo/node_modules
+      - /repo/apps/web/node_modules
+      - /repo/packages/api-client/node_modules
+      - /repo/apps/web/.next
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    mem_limit: 1200m
+
+  api:
+    user: "0:0"
+    build:
+      context: ../../apps/api
+      target: dev
+    environment: *api-env
+    command: ["python", "-m", "watchfiles", "--filter", "python", "python manage.py runserver 0.0.0.0:8000 --noreload", "/app"]
+    volumes:
+      - ../../apps/api:/app
+      - ../../packages/api-client:/packages/api-client
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=3).status == 200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    mem_limit: 512m
+
+  worker:
+    user: "0:0"
+    build:
+      context: ../../apps/api
+      target: dev
+    environment: *api-env
+    command: ["celery", "-A", "config", "worker", "-l", "INFO", "-c", "1"]
+    volumes:
+      - ../../apps/api:/app
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    mem_limit: 384m
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: studio
+      POSTGRES_DB: studio_db
+      POSTGRES_INITDB_ARGS: "--locale=C.UTF-8 --encoding=UTF8"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./ci/init-extensions.sql:/docker-entrypoint-initdb.d/10-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d studio_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 384m
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 96m
+
+  mailpit:
+    image: axllent/mailpit:v1.33
+    ports:
+      - "${DEV_MAILPIT_PORT:-8125}:8025"
+    mem_limit: 64m
+
+volumes:
+  pgdata:

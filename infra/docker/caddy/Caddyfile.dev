@@ -1,0 +1,25 @@
+# Dev router: one published port for the whole studio (same-origin /api, like production).
+# No CSP here: the Next.js dev server needs eval and a websocket that the production policy blocks.
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode zstd gzip
+
+	# Private media is served only after Django checks access (X-Accel-Redirect, Slice 006);
+	# the internal route is never reachable from outside.
+	handle /internal-media/* {
+		respond 404
+	}
+
+	@api path /api/* /_allauth/* /admin/*
+	handle @api {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

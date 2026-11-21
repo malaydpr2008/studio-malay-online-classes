@@ -1,0 +1,34 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Expose the semantic tokens to Tailwind utilities: bg-paper, text-primary, border-subtle, … */
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-paper: var(--bg-paper);
+  --color-panel: var(--bg-panel);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-ink);
+  --color-subtle: var(--border-subtle);
+  --color-focus: var(--focus-ring);
+  --color-status-idea: var(--status-idea);
+  --color-status-outline: var(--status-outline);
+  --color-status-first-draft: var(--status-first-draft);
+  --color-status-revised: var(--status-revised);
+  --color-status-finalized: var(--status-finalized);
+  --color-conflict-error: var(--conflict-error);
+  --color-conflict-warning: var(--conflict-warning);
+  --color-conflict-info: var(--conflict-info);
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-serif: "Literata", "Noto Serif Devanagari", Georgia, serif;
+}
+
+html {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

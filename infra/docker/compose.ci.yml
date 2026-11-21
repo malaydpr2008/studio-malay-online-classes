@@ -1,0 +1,113 @@
+# Production-like stack for the gate's E2E step (docs/09-ops.md §3.B): prod images, gunicorn, Caddyfile.prod.
+# Self-contained: its own throwaway Postgres + Redis + Mailpit.
+#   docker compose -p studio-gate-e2e -f infra/docker/compose.ci.yml up -d --build --wait
+name: studio-ci
+
+x-api-env: &api-env
+  DJANGO_SETTINGS_MODULE: config.settings.ci
+  DJANGO_SECRET_KEY: ${CI_DJANGO_SECRET_KEY:-ci-only-not-secret-0123456789-abcdefghijklmnopqrstuvwxyz}
+  # caddy: the gate's browser tests reach the stack by service name on its network
+  DJANGO_ALLOWED_HOSTS: api,caddy,localhost,127.0.0.1
+  DATABASE_URL: postgres://studio:studio@postgres:5432/studio_db
+  CACHE_URL: redis://redis:6379/3
+  CELERY_BROKER_URL: redis://redis:6379/4
+  EMAIL_URL: smtp://mailpit:1025
+  APP_VERSION: ${APP_VERSION:-ci}
+  SITE_URL: http://caddy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: studio
+      POSTGRES_DB: studio_db
+      POSTGRES_INITDB_ARGS: "--locale=C.UTF-8 --encoding=UTF8"
+    volumes:
+      - ./ci/init-extensions.sql:/docker-entrypoint-initdb.d/10-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d studio_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.33
+    ports:
+      - "127.0.0.1:${CI_MAILPIT_PORT:-8035}:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:8025/livez || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: ../../apps/api
+      target: prod
+    image: studio-api:ci
+    environment: *api-env
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    image: studio-api:ci
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=3).status == 200 else 1)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  worker:
+    image: studio-api:ci
+    environment: *api-env
+    command: ["celery", "-A", "config", "worker", "-l", "INFO", "-c", "1"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: prod
+    image: studio-web:ci
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  caddy:
+    image: caddy:2-alpine
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.prod", "--adapter", "caddyfile"]
+    ports:
+      - "127.0.0.1:${CI_HTTP_PORT:-8090}:80"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

@@ -10,7 +10,7 @@ Status: ⬜ not started · ⏸ deferred · ⛔ blocked · 🟨 spec · 🟦 in p
 
 | # | Slice | Depends on | Status |
 |---|---|---|---|
-| 000 | Foundation & Local CI Gate | — | ⬜ |
+| 000 | Foundation & Local CI Gate ([validation](../specs/000-foundation/validation.md); owner: register the `dev-pc` runner) | — | ✅ |
 | 001 | Accounts, Auth & Universe Workspace (+ core building blocks) | 000 | ⬜ |
 | 002 | Works & Manuscript Structure (Binder, Outliner, Corkboard, Plotlines, Structure) | 001 | ⬜ |
 | 003 | Scene Editor, Autosave & Offline Buffer, Snapshots, Drafts, Search & Replace | 002 | ⬜ |

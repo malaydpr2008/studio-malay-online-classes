@@ -13,6 +13,7 @@ __pycache__/
 .pytest_cache/
 htmlcov/
 .coverage
+apps/api/staticfiles/
 
 # Node / JS
 node_modules/
@@ -21,6 +22,9 @@ out/
 dist/
 coverage/
 *.tsbuildinfo
+next-env.d.ts
+apps/web/playwright-report/
+apps/web/test-results/
 
 # Local tooling / scratch
 .claude/settings.local.json

@@ -5,7 +5,7 @@ Story Studio is built to run reliably on the owner's Ubuntu 26.04 `home-cloud` s
 ## 1. Production Placement on `home-cloud`
 Per the owner's decision (2026-11-20), `studio.malayonlineclasses.in` shares the existing Incus **`apps` VM** (`10.10.0.10`, 6 vCPU, 12 GiB RAM) as a completely separate Docker Compose stack (`studio-prod`):
 
-| Resource | `malay-online-classes` (existing) | `novel-malay-online-classes` (new) | Isolation Guarantee |
+| Resource | `malay-online-classes` (existing) | `studio-malay-online-classes` (new) | Isolation Guarantee |
 |---|---|---|---|
 | Compose project | `moc-prod` (`/srv/moc/app`) | `studio-prod` (`/srv/studio/app`) | Separate containers, images, and networks; restarting `studio-prod` never touches `moc-prod` |
 | Secrets file (mode 600) | `/etc/moc/prod.env` | `/etc/studio/prod.env` | Completely separate credentials & Django `SECRET_KEY` |
@@ -23,21 +23,21 @@ When Slice 009 goes live, `home-cloud` adds:
 Because `studio_db` runs on the host's native PostgreSQL 17 and artwork lives on `/srv/hdd/media/studio-malay-online-classes/`:
 - **Database:** Automatically included in **`pgBackRest`** continuous WAL archiving (point-in-time recovery to the minute!) AND added to the nightly `pg_dump` manifest + encrypted `restic` archive (7 daily / 4 weekly / 6 monthly).
 - **Media & Artwork:** `/srv/hdd/media/studio-malay-online-classes/` added to the nightly encrypted `restic` backup job.
-- **Monthly Restore Drill:** `novel-malay-online-classes` supplies `scripts/prod/restore-check.sh` to verify restored row counts (`projects`, `scenes`, `characters`, `timeline_events`, `media_assets`) into `studio_restore_test`.
+- **Monthly Restore Drill:** `studio-malay-online-classes` supplies `scripts/prod/restore-check.sh` to verify restored row counts (`projects`, `scenes`, `characters`, `timeline_events`, `media_assets`) into `studio_restore_test`.
 - **In-App Portability:** Users can also trigger a Full Project Portable ZIP (JSON + originals) anytime from `/projects/[slug]/exports`.
 
 ## 3. Local Development & Zero-Minute Local CI on This PC
 The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv` installed directly on the host OS. Therefore:
 
 ### A. Day-to-Day Development (`studio-dev` Incus VM — Slice 000)
-- A dedicated lightweight Incus VM (`studio-dev`, e.g., 4 vCPU, 4 GiB RAM on `br-ci` or a dev bridge, mount-sharing `/home/malay-dixit/AI_Lab/novel-malay-online-classes`) runs Docker Compose (`compose.dev.yml`) with hot-reloading Next.js, Django, local Postgres 17, Redis, and Mailpit.
+- A dedicated lightweight Incus VM (`studio-dev`, e.g., 4 vCPU, 4 GiB RAM on `br-ci` or a dev bridge, mount-sharing `/home/malay-dixit/AI_Lab/studio-malay-online-classes`) runs Docker Compose (`compose.dev.yml`) with hot-reloading Next.js, Django, local Postgres 17, Redis, and Mailpit.
 - Keeps the Ubuntu production host 100% clean and gives < 5 second fast feedback (`just lint`, `just test`, `just typecheck`) while coding!
 - Stopped automatically when not coding so it consumes 0 RAM during idle/production hours.
 
 ### B. Full CI & Deploy Gate (`just gate` via Multi-Repo `hc-gate` — 0 GitHub Minutes!)
-- `home-cloud/infra/gate/bin/hc-gate` is extended in Slice 000 from single-repo hardcoded `malay-online-classes` to a clean multi-repo config (`/etc/home-cloud/gate-repos.json` supporting both `malay-online-classes` and `novel-malay-online-classes`).
+- `home-cloud/infra/gate/bin/hc-gate` is extended in Slice 000 from single-repo hardcoded `malay-online-classes` to a clean multi-repo config (`/etc/home-cloud/gate-repos.json` supporting both `malay-online-classes` and `studio-malay-online-classes`).
 - Both repos share the **exact same single-run lock** (`/run/home-cloud-gate.lock`), **`ci-base` VM image**, **`br-ci` strict firewall** (internet only — blocks host, LAN, `apps` VM, and PostgreSQL!), and **lowest CPU/disk priority** (`4 vCPU`, `7 GiB`).
-- `just gate` inside `novel-malay-online-classes` runs every check in one pinned toolbox (`infra/docker/gate/Dockerfile`):
+- `just gate` inside `studio-malay-online-classes` runs every check in one pinned toolbox (`infra/docker/gate/Dockerfile`):
   1. API lint & format (`ruff check`, `ruff format --check`)
   2. API static types (`mypy`)
   3. Django migrations check (`makemigrations --check --dry-run`)

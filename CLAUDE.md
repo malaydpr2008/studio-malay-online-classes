@@ -1,6 +1,6 @@
 # Story Studio (`studio.malayonlineclasses.in`) — Agent Guide (Claude Code)
 
-Self-hosted professional novel-writing, Story Bible + visual galleries, timeline continuity engine, and comic-creation studio (`malaydpr2008/novel-malay-online-classes`), developed on the home Ubuntu 26.04 server alongside `home-cloud` and `malay-online-classes`.
+Self-hosted professional novel-writing, Story Bible + visual galleries, timeline continuity engine, and comic-creation studio (`malaydpr2008/studio-malay-online-classes`), developed on the home Ubuntu 26.04 server alongside `home-cloud` and `malay-online-classes`.
 
 The project constitution lives at `.specify/memory/constitution.md` (v1.1.0) and wins over everything else. Keep `CLAUDE.md` and `GEMINI.md` (strictly under 24 KB) in sync.
 

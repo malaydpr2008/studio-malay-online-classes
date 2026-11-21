@@ -38,6 +38,7 @@
 
 - First pass: Studio repo **approved** (no blocking findings); home-cloud change **BLOCK** with 1 HIGH + 4 MEDIUM, all fixed in home-cloud `e386359`: Studio memory waits no longer reach the website's alert file; one deployable/key per repo; trial test written by git (no symlink-following); one VM run per poll, website first; broken `repos.json` never stops the website, and `apply.sh` validates with `hc-gate check-config`.
 - Studio warnings fixed in `7429ae6`: fork PRs never run on `dev-pc` + owner setting "require approval"; pinned checkout; gate reads steps/versions from the clean clone; old toolbox images pruned; `no-store` on `/_allauth/*`; 413 test; `.dockerignore` `.env.*`.
+- Re-check: **APPROVE** for both repos. Its three LOW notes were fixed too (home-cloud `8f1f3f2`: `status`/`run`/`check-config` never write the website's `last-error` on a config problem; Studio `68e5cd7`: start-up cleanup removes stacks left by a killed run — measured: a leftover `studio-gate-e2e` container was gone after the next run started). Final gate on `68e5cd7`: **PASS, 2m26s**.
 - Accepted on purpose: E2E stack start failure counts as FAIL (an app that can't start is a real refusal); `trusted_proxies private_ranges` until Slice 012 (Caddy has no published port in production; narrow it there before any per-IP limit); `hc-apps` unchanged (commit IDs of two repos can't collide).
 
 ## Constitution re-check

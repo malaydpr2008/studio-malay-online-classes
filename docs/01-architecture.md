@@ -48,7 +48,7 @@ studio-malay-online-classes/
 │       ├── caddy/              # Caddyfile.dev, Caddyfile.prod (private media X-Accel-Redirect, strict CSP)
 │       └── gate/               # Pinned toolbox Dockerfile for `just gate`
 ├── scripts/
-│   ├── gate/                   # gate.sh + steps.sh (single CI definition, 0 GitHub minutes)
+│   ├── gate/                   # gate.sh + steps.sh (single CI definition: PR workflow on dev-pc + hc-gate)
 │   └── slice-brief.sh          # Extracts one slice brief from docs/08-slice-roadmap.md
 ├── docs/                       # Architecture, domain, timeline, comic, roadmap, ops, ADRs
 ├── specs/                      # Spec Kit feature folders (specs/000-foundation/, …)

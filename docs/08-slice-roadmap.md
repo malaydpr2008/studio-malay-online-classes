@@ -1,6 +1,6 @@
 # 08 · Vertical Slice Roadmap
 
-Each slice is one Spec Kit feature following `/slice-kickoff NNN` (`/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-checklist` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`) and `/slice-wrapup`. Every slice MUST pass `just gate` in a clean throwaway `ci-base` Incus VM (`hc-gate`, 0 GitHub Actions minutes) before merging to `main`.
+Each slice is one Spec Kit feature following `/slice-kickoff NNN` (`/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-checklist` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`) and `/slice-wrapup`. Every slice MUST pass `just gate` as its PR check on the first PC's runner `dev-pc` before merging to `main`; the server's `hc-gate` then re-runs it on `main` in a clean throwaway `ci-base` Incus VM before anything goes live (0 billed GitHub minutes, `home-cloud` D20).
 
 Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ done
 
@@ -26,10 +26,10 @@ Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ 
 ---
 
 ### 000 · Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`)
-- **Goal:** A clean, working monorepo skeleton + local dev VM environment + multi-repo `hc-gate` executing `just gate` inside throwaway `ci-base` VMs (0 GitHub Actions minutes) before any feature code is written.
+- **Goal:** A clean, working monorepo skeleton + local dev VM environment + `just gate` as PR check on the first PC's runner `dev-pc` and as go-live check in the multi-repo `hc-gate` (throwaway `ci-base` VMs; 0 billed GitHub minutes, `home-cloud` D20) before any feature code is written.
 - **Scope:** Monorepo layout (`apps/web`, `apps/api`, `packages/api-client`, `infra/docker`, `scripts`); Django 5.2 + DRF + `drf-spectacular` + Celery/Redis skeleton with `/api/v1/health/` and OpenAPI export; Next.js 16 (App Router, TS strict, Tailwind v4 tokens for Light/Sepia/Dark + AA contrast test) skeleton with `/healthz`; `packages/api-client` OpenAPI codegen; `compose.dev.yml`, `compose.ci.yml`, `Caddyfile.dev`, `Caddyfile.prod`; pinned gate toolbox `infra/docker/gate/Dockerfile`; `justfile` + `scripts/gate/{gate.sh,steps.sh}`; `home-cloud` extension to support `studio-malay-online-classes` in `hc-gate` (sharing the single-run lock) and a lightweight isolated dev VM on this Ubuntu server.
 - **Out:** Real auth or novel features.
-- **Acceptance:** `just gate` passes inside a clean throwaway `ci-base` VM (`hc-gate`), refuses a deliberately failing test, and posts/logs the result cleanly with 0 GitHub Actions minutes used.
+- **Acceptance:** `just gate` passes inside a clean throwaway `ci-base` VM (`hc-gate`, `main` commits) and in the PR workflow on the first PC's runner `dev-pc` (`home-cloud` D20), refuses a deliberately failing test in both, and logs the result cleanly with 0 billed GitHub minutes. Development uses the dev VM from `home-cloud` S22.
 
 ### 001 · Accounts, Auth & Private Project Workspace
 - **Goal:** The owner can sign in securely and create, open, edit metadata for, archive, or trash Novel/Series projects.

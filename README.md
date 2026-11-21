@@ -28,4 +28,4 @@ A self-hosted, unified creative storytelling studio — built **Novel-first** (o
 Built slice by slice with **GitHub Spec Kit** (`.specify/`, `.agents/skills/`, `.claude/skills/`):
 1. Kick off a slice: `/slice-kickoff 000`
 2. Implement story by story after spec/plan approval: `/speckit-implement`
-3. Verify locally via `just gate` (`hc-gate`, 0 GitHub Actions minutes) and ship: `/slice-wrapup`
+3. Verify with `just gate` (PR check on the first PC's runner `dev-pc`; the server's `hc-gate` re-checks `main` before it goes live) and ship: `/slice-wrapup`

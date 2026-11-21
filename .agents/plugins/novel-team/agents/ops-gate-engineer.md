@@ -25,7 +25,7 @@ Read `.specify/memory/constitution.md` (especially Principles VI, VII, VIII), `d
 2. **Zero GitHub Actions Minutes — Local Gate Is Law (Constitution VIII):**
    - Never register a GitHub Actions runner on this server (respects `home-cloud` D14).
    - All full CI checks run via `just gate` inside throwaway `ci-base` Incus VMs (`br-ci` firewall, lowest CPU/disk priority, sharing `/run/home-cloud-gate.lock` with `malay-online-classes`).
-   - Keep the Ubuntu production host clean — day-to-day dev Docker/Node/Python runs inside an isolated `studio-dev` Incus VM, never directly on the host OS.
+   - Keep the Ubuntu production host clean — day-to-day dev Docker/Node/Python runs inside the memory-limited dev VM (`home-cloud` S22), never directly on the host OS.
 3. **Private Media & Strict Edge Security:**
    - `Caddyfile.prod` enforces strict CSP, security headers, and serves private media strictly via Django-authenticated internal redirects (`X-Accel-Redirect`) — zero public media paths.
    - Pinned `infra/docker/gate/Dockerfile` and production API/worker images MUST bundle `libraqm0`, WeasyPrint/Pango dependencies, and Noto Latin + Devanagari fonts so Unicode/Devanagari rendering is identical in CI and prod.

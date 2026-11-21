@@ -73,7 +73,7 @@
 - [x] T035 [US4] In `home-cloud` (branch `s06-multi-repo-gate`): `infra/gate/repos.json`; refactor `infra/gate/bin/hc-gate` to per-repo config (contracts/hc-gate-repos.md), app paths/forms unchanged; `--repo` on `run`; `poll` loops repos; `status` per repo; `gate.log` `repo` field — Source: contracts/hc-gate-repos.md
 - [x] T036 [US4] `infra/gate/apply.sh`: install `repos.json`; create `/etc/home-cloud/gate-deploy-key-studio` if missing (never overwrite); README "Gate key" section for Studio — Source: same
 - [x] T037 [US4] Add the Studio public key as a **read-only** deploy key: `gh repo deploy-key add … --repo malaydpr2008/studio-malay-online-classes --title "home-cloud hc-gate (read-only)"` — Source: plan Security
-- [ ] T038 [US4] *(partly done: applied, website unchanged, Studio fetched and tested; remaining: PASS on Slice 000's merge commit + `--trial-failing`)* Apply on the server (`sudo infra/gate/apply.sh`), prove: `hc-gate status` (app unchanged), `run --quick pass` (app), `run --repo studio` on Studio's `main` once Slice 000 is merged, `run --repo studio --trial-failing` → FAIL — Source: US4; SC-002
+- [x] T038 [US4] Apply on the server (`sudo infra/gate/apply.sh`), prove: `hc-gate status` (app unchanged), `run --quick pass` (app), `run --repo studio` on Studio's `main` once Slice 000 is merged, `run --repo studio --trial-failing` → FAIL — Source: US4; SC-002
 - [x] T039 [US4] `home-cloud/docs/07-coordination.md`: new R24 row (App → Server, owner-authorised, Done), Log row, R23 Studio part (2) acknowledged; open and merge the `home-cloud` PR (Rule 6) — Source: `home-cloud` Rules 5, 6, 9
 
 ## Phase 9: Polish & docs

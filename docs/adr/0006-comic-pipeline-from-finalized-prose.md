@@ -1,6 +1,6 @@
 # ADR-0006 · Structured Comic Pipeline Built on Finalized Prose (Final Phase)
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by ADR-0013 (saved adaptation script, server lettering, single Pillow exporter). Slice numbers below are historical; current slices 014–016.
 - **Date:** 2026-11-20
 
 ## Context

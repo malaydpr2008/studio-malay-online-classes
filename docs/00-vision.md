@@ -1,46 +1,38 @@
 # 00 · Vision & Scope
 
 ## Mission
-**Story Studio (`https://studio.malayonlineclasses.in`)** is a professional, self-hosted novel-writing, worldbuilding, timeline-continuity, and visual-storytelling studio. It lets an author plan, outline, write, and revise full-length novels or multi-book series, organize rich text-first Story Bibles with attached visual galleries, keep every character's location and chronology conflict-free through an intuitive Timeline Editor, and — once prose is finalized — automatically transform selected novel passages and visuals into structured comic pages.
+**Story Studio (`https://studio.malayonlineclasses.in`)** is a private, self-hosted studio for building whole story **universes**: plan and write novels, novellas, short stories and anthologies; keep a deep Story Bible of characters, places, objects, creatures, cultures, languages, magic and lore with visual galleries and maps; keep every character's place, look, condition and knowledge straight through a timeline that guides the writer; and later turn finished stories and their art into comics automatically, and then into films. **Novel first.** Comics come after the novel tools are solid; films (including AI filmmaking) after comics.
 
-## Core Pillars
-1. **Professional Novel Craft (Text-First):** Full hierarchy from Universe/Series → Book → Part/Act → Chapter → Scene with Binder, Outliner, Corkboard, distraction-free Rich-Text Editor, beats, revision snapshots, word-count targets, and a clear status pipeline (`Idea → Outline → First Draft → Revised → Finalized`).
-2. **Rich Story Bible + Visual Galleries:** First-class worldbuilding for Characters, Hierarchical Environments/Locations (with travel times), Items/Artifacts, Factions, Lore/World Rules, Plotlines/Arcs, and Entity Relationships — every entry text-first like a real novel, paired with a shared Project Media Library so artwork can be tagged, curated, and reused everywhere.
-3. **Effortless Timeline & Automatic Continuity Protection:** A human-friendly Timeline Editor (supporting Real Calendar, Story Days/Time-of-Day, Custom Fantasy Calendars, and Relative/Simultaneous grouping) fed effortlessly from Scenes or directly on Swimlanes (by Character, Location, or Plotline), backed by an automatic Continuity Engine that catches impossible overlaps — like a character being in two places at once, impossible travel gaps, lifespan violations, or duplicated unique items.
-4. **Comic Creation from Finalized Novels (Final Phase):** Once prose is finalized and visuals are gathered, select finalized passages and auto-generate structured comic pages (mapping narration to caption boxes, dialogue to character speech/thought bubbles, and visuals to smart panel layouts), refine on a visual canvas, and export print/digital comics (PDF, CBZ, PNG) with a pluggable path to vertical Webtoon strips.
-5. **Zero Cost, Full Ownership, Full Unicode:** Self-hosted on `home-cloud` at ₹0/month with zero paid APIs, full Unicode/Devanagari writing & export support, complete export portability (DOCX, EPUB, PDF, Markdown, Story Bible, full ZIP backup), and private-first access architected cleanly for future collaborators or multiple writers.
+## Core pillars
+1. **Professional novel craft (text-first):** Universe → Series → Work → Part → Chapter → Scene, front/back matter, Binder, Outliner (plotline matrix, pacing graph, structure templates), Corkboard, distraction-free editor (English + Devanagari), autosave that never loses words (even offline), snapshots, whole-book drafts, search & replace, goals.
+2. **A world as big as you need:** Story Bible with built-in and custom kinds, wiki-style links and backlinks, typed relationships and family trees, looks/outfits/conditions, facts that change over time, maps, glossary, notes inbox, and a shared private media library.
+3. **Timeline as guide and guard:** flexible calendars (story days, real dates, custom eras), scene sync, swimlanes, **world state at any moment** (where everyone is, what they wear, carry, know), the **Scene Context** panel while writing, and a deterministic continuity engine (7 rules) that advises but never blocks.
+4. **Your work, everywhere you keep it:** publisher exports (DOCX, EPUB, PDF), a printable hardcopy pack, and a **two-way offline Project Folder** on another PC; the website stays the source of truth.
+5. **Comics without manual arranging (after the novel phase):** stories + media → editable adaptation script → automatic, timeline-aware art matching → automatic page layout and lettering → canvas polish with locks → PDF/CBZ/PNG/Webtoon.
+6. **Zero cost, full ownership:** self-hosted on `home-cloud` at ₹0/month, no paid APIs without the owner's yes, no AI on this server, private by default.
 
-## Users (Personas)
-
+## Users
 | Persona | Phase | Needs |
 |---|---|---|
-| **Lead Author (Owner)** | v1 (Day 1) | Create/open multiple novel or series projects privately; outline fast; write distraction-free; organize characters/worlds + galleries; place events on a timeline effortlessly and spot continuity bugs instantly; export publisher-ready manuscripts; turn finalized scenes into comics later |
-| **Collaborator (Editor / Illustrator / Beta Reader)** | Future (data model Day 1) | Invited to a specific project with scoped permissions (e.g., illustrator uploads/tags gallery visuals & adjusts comic panels; editor reviews drafts & leaves notes) |
-| **Additional Writers** | Future (data model Day 1) | Own isolated private projects when/if sign-up is opened later |
+| **Lead Author (Owner)** | Day 1 | Everything above, privately, fast, in English and Hindi. |
+| **Collaborators** (editor, illustrator, beta reader) | Slice 013 (data model from day 1) | Scoped access to one universe; comments; illustrators manage art and comics; readers never see secrets. |
+| **Additional writers** | Later, if sign-up opens | Their own private universes. |
+| **Implementing agents** | During the build | Exact, ordered docs: start at `docs/guides/00-start-here.md`. |
 
-## In Scope (Full Roadmap)
-- Private authenticated studio (Email + Google OAuth + TOTP 2FA; sign-up closed by default, invite/multi-user ready)
-- Multi-book Series/Universe → Book → optional Part/Act → Chapter → Scene hierarchy (zero-friction 1-book default)
-- Binder Tree, Outliner Table, Corkboard Cards, Distraction-free Rich-Text Editor (TipTap), Scene Beats, Revision Snapshots, Word-Count Goals, Status Pipeline (`Idea → Finalized`), Search & Replace
-- Full Story Bible: Characters, Hierarchical Environments/Locations + Travel Routes, Unique Items/Artifacts, Factions, Lore/World Rules, Plotlines/Arcs, Typed Relationships, Research Notes
-- Shared Project Media Library on `/srv/hdd` with WebP thumbnails, high-res originals, tagging, focal-point hints, Art-Direction/Prompt notes, and per-entity/scene galleries
-- Timeline Editor with 4 Story-Time modes, bidirectional Scene ↔ Timeline sync, Character/Location/Plotline swimlanes, Character Journey & Location History views
-- Deterministic Continuity Conflict Engine (location overlap with tree containment, impossible travel gaps, lifespan/state checks, unique-item overlap, flashback vs manuscript order) + Dismiss-with-Reason
-- Full Export Suite: DOCX, EPUB, Unicode/Devanagari-safe PDF, Markdown, Story Bible export, Full Project Portable ZIP (JSON + media)
-- Final Phase Comic Studio: Auto-beat extraction from finalized scenes, auto-page generation with smart panel templates, visual canvas editor (crop/pan/zoom + speech/thought/caption bubbles + Devanagari lettering), PDF/CBZ/PNG exports, pluggable Webtoon strip exporter
-- Local zero-minute CI (`just gate` via multi-repo `hc-gate`) and isolated production deployment on `home-cloud`
+## In scope (full roadmap, `docs/08-slice-roadmap.md`)
+Slices 000–013 (novel phase incl. launch and collaboration), 014–016 (comics).
 
-## Out of Scope (v1, Clean Seams Preserved)
-- **Film / Screenplay, Stripboard & Storyboard Studio (Future Phase 3 — Slices `013`–`015`, deferred, see `docs/11-film-and-screenplay.md`):** Standard `INT./EXT.` screenplay editor (Feature & Episodic Series), Novel-to-Screenplay adapter, color-coded script breakdown, Stripboard/DOOD/Call Sheets, Costume/State continuity, Shot List & Storyboard PDF, 100% in-browser timed Animatic, and AI Video Prompt/Shot-Package export — plugging cleanly into the shared core with ~0 extra idle RAM (ADR-0007), without delaying Novel or Comic delivery.
-- Public reader marketplace / public chapter publishing / SEO storefront
-- Paid external AI writing or AI image-generation APIs (Art-Direction/Prompt notes + a clean provider interface leave room for free local ComfyUI/SD or BYOK later)
-- Real-time Google-Docs-style multi-cursor simultaneous editing (autosave with optimistic version locking is used instead)
-- Paid subscriptions or billing gateways
+## Out of scope for now (seams kept)
+- **Film / screenplay / storyboard / animatic** (Slices 017–019, deferred; `docs/11-film-and-screenplay.md`, `docs/domain/10-film-reserved.md`).
+- **AI generation:** never on this server; only on a second PC when the owner sets it up (Slice 020). Paid AI only with the owner's explicit yes.
+- **Video and audio media:** not until the owner has a static IP and serves without Cloudflare (Slice 021, ADR-0011).
+- Public publishing/storefront, payments, real-time multi-cursor editing (optimistic revisions are used instead).
 
-## Success Metrics
-- Author can create a new novel project, outline 10 chapters, link characters & environments, and place events on the timeline in < 15 minutes with zero manual time math.
-- Continuity Engine catches 100% of seeded simultaneous-location, impossible-travel, lifespan, and unique-item conflicts with zero false positives for *Mentioned-only* characters or parent/child location containment.
-- Autosave completes in < 300 ms with zero lost keystrokes on reload or concurrent-tab edits.
-- English and Hindi/Devanagari prose exports cleanly to DOCX, EPUB, and PDF with proper Devanagari ligature shaping.
-- Final Phase: selecting a finalized 1,000-word dialogue+narration scene with linked artwork produces an editable multi-page comic draft in < 5 seconds and exports crisp 300 DPI PDF/CBZ/PNG.
-- Production stack runs stably inside `home-cloud`'s `apps` VM using ≤ 1.5 GiB steady-state RAM, with zero downtime to `malayonlineclasses.in` and proven backup/restore drills.
+## Success metrics
+- New universe → 10 chapters outlined, cast linked, scenes placed on the timeline in < 15 minutes with no time math.
+- Continuity engine reports exactly the golden universe's expected conflicts (`docs/guides/04-testing-and-golden-universe.md` §4.1) and none of its safeguard cases.
+- Autosave p95 < 300 ms; zero lost words across reload, offline periods and two-tab edits.
+- Scene Context shows correct place/look/items/knowledge for every golden world-state check.
+- English + Hindi export to DOCX/EPUB/PDF with correct Devanagari shaping; offline folder round-trip loses nothing.
+- Comics phase: a 1,000-word finalized scene with art becomes an editable comic draft in < 5 s and exports at 300 DPI.
+- Production ≤ 1.5 GiB steady-state RAM; no impact on `malayonlineclasses.in`; restore drills pass.

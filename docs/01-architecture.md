@@ -25,19 +25,22 @@ studio-malay-online-classes/
 ├── apps/
 │   ├── api/                    # Django 5.2 + DRF + Celery (no Wagtail)
 │   │   ├── config/             # settings/{base,dev,ci,prod}.py, urls.py, celery.py
-│   │   ├── accounts/           # Custom User, allauth headless, TOTP 2FA, audit
-│   │   ├── projects/           # Project (Universe), ProjectMember, permissions
-│   │   ├── manuscript/         # Book, Part, Chapter, Scene, Beats, Snapshots, Goals
-│   │   ├── world/              # Characters, Hierarchical Locations, Routes, Items, Factions, Lore, Plotlines, Relationships
-│   │   ├── media_lib/          # MediaAsset, AssetAttachment, tags, WebP/thumbnail tasks
-│   │   ├── timeline/           # TimelineConfig, TimelineEvent, EventParticipant, Continuity Engine
-│   │   ├── exports/            # DOCX, EPUB, PDF (WeasyPrint), Markdown, Story Bible, ZIP backup/import
-│   │   ├── comics/             # ComicIssue, ComicPage, ComicPanel, BubbleOverlay, Auto-Layout, Renderer (Slices 011–012)
-│   │   └── screenplay/         # (Future Phase 3, deferred — Slices 013–015) Screenplay, Breakdown, Stripboard, Storyboard on shared core
+│   │   ├── core/               # Base models, BackgroundJob, rich text + word count, errors, permissions, pagination, ordering
+│   │   ├── accounts/           # Custom User, allauth headless, TOTP 2FA
+│   │   ├── projects/           # Project (= Universe), ProjectMember
+│   │   ├── manuscript/         # Series, Work, Part, Chapter, Scene, MatterPage, beats, snapshots, drafts, plotlines, structure, scene links, mentions
+│   │   ├── world/              # EntityType, WorldEntity + typed kinds, looks, relationships, routes, glossary, arcs, maps
+│   │   ├── media_lib/          # MediaAsset (images + documents), attachments, regions, generation records, collections
+│   │   ├── timeline/           # Calendars, events, participants, facts, world_state, continuity engine
+│   │   ├── knowledge/          # Notes, secrets & knowledge events, reader reveals, story threads
+│   │   ├── portability/        # Exports (DOCX/EPUB/PDF/MD), manuscript import, Offline Project Folder, hardcopy pack
+│   │   ├── comics/             # AdaptationScript, ScriptBeat/Line, ComicIssue/Page/Panel/PanelOverlay, extractor, matcher, paginator, lettering, renderer (Slices 014–016)
+│   │   └── screenplay/         # RESERVED (Film slices 017–019) — do not create yet
 │   └── web/                    # Next.js 16 App Router (TS strict, Tailwind v4)
-│       ├── src/app/            # Auth routes, Dashboard, Studio workspace (/projects/[slug]/...)
-│       ├── src/components/     # Binder, Outliner, Corkboard, TipTap Editor, Story Bible, Swimlane Timeline, Comic Canvas
-│       └── src/lib/            # Typed API wrapper, optimistic autosave hooks, canvas geometry helpers
+│       ├── src/app/            # Routes (docs/07 §2): auth, Universes dashboard, studio (/projects/[slug]/...)
+│       ├── src/features/       # One folder per feature: manuscript, editor, bible, media, timeline, continuity, maps, knowledge, backup, comics
+│       ├── src/components/     # Shared UI primitives + studio shell (Binder, Inspector, TopBar, CommandPalette)
+│       └── src/lib/            # Configured API client, error type (see docs/guides/03-frontend-playbook.md)
 ├── packages/
 │   └── api-client/             # Generated OpenAPI TypeScript client (never hand-edited)
 ├── infra/
@@ -49,11 +52,14 @@ studio-malay-online-classes/
 │       └── gate/               # Pinned toolbox Dockerfile for `just gate`
 ├── scripts/
 │   ├── gate/                   # gate.sh + steps.sh (single CI definition: PR workflow on dev-pc + hc-gate)
-│   └── slice-brief.sh          # Extracts one slice brief from docs/08-slice-roadmap.md
-├── docs/                       # Architecture, domain, timeline, comic, roadmap, ops, ADRs
+│   └── slice-brief.sh          # Prints one slice brief + its Read-first list from docs/08-slice-roadmap.md
+├── docs/                       # Start at docs/guides/00-start-here.md; domain specs in docs/domain/; ADRs in docs/adr/
 ├── specs/                      # Spec Kit feature folders (specs/000-foundation/, …)
 └── justfile                    # Unified dev, test, client-gen, and gate commands
 ```
+
+## Where the details live
+Exact models: `docs/domain/` (start with `00-conventions.md`). API contract: `docs/13-api.md`. Implementer guides: `docs/guides/`. This page only explains the big picture.
 
 ## Key Architectural Decisions
 
@@ -65,20 +71,21 @@ studio-malay-online-classes/
 ### 2. Private Media Delivery (Never Public)
 Uploaded illustrations and exports are private creative intellectual property:
 1. Original uploads and generated thumbnails live under `/srv/hdd/media/studio-malay-online-classes/` (never in git, never served directly from a public folder).
-2. Requests to `/api/v1/projects/{id}/media/{asset_id}/file/?variant=thumb|web|original` authenticate the user and verify `ProjectMember` access in Django.
+2. Requests to `/api/v1/projects/{project_id}/media/{asset_id}/file/?variant=thumb|web|original` authenticate the user and verify `ProjectMember` access in Django.
 3. Django responds with an empty body and `X-Accel-Redirect` (Caddy `handle_response` / internal file server pattern) so Caddy streams the file directly from disk at native speed without tying up Gunicorn workers.
 
 ### 3. Autosave & Conflict-Safe Editing
 Writers lose trust permanently if a draft disappears:
 - Every `Scene` carries an integer `revision` (optimistic locking counter).
-- TipTap debounces edits (1.5 s idle or 10 s max) and sends `PATCH /api/v1/scenes/{id}/content/` with `expected_revision`.
+- TipTap debounces edits (1.5 s idle or 10 s max) and sends `PUT /api/v1/projects/{project_id}/scenes/{id}/content/` with the `revision` it last saw; unsaved text is also kept in the browser (IndexedDB) until the server confirms.
 - If a second tab edited the scene meanwhile, the API returns `409 Conflict` with the server version so the UI presents a clean side-by-side merge/keep choice instead of silently overwriting prose.
 - Automatic background snapshots are created before destructive edits or major status transitions, alongside manual named snapshots ("Before Chapter 4 Rewrite").
 
 ### 4. Asynchronous Heavy Work via Celery
 To keep HTTP responses snappy (< 200 ms) and stay lightweight:
 - **Synchronous:** CRUD, Outliner reorder, Scene autosave, Continuity Conflict evaluation (fast in-memory Python over a project's events — typically < 30 ms even for 1,000 events!).
-- **Asynchronous (Celery, single concurrency=2 worker):** Image thumbnail/WebP generation on upload, DOCX/EPUB/PDF/ZIP project exports, and high-res Comic Page PDF/CBZ/PNG rendering.
+- **Asynchronous (Celery, single concurrency=2 worker, all tracked as `BackgroundJob`s):** image thumbnails, exports and hardcopy packs, manuscript and Project Folder imports, entity merges, bulk replace, full continuity runs on very large universes, and comic page rendering.
+- **Never on this server:** AI inference, video/audio processing (ADR-0011).
 
 ### 5. Resource Budget on `home-cloud` (Target ≤ 1.5 GiB steady-state)
 The Ubuntu server has 30 GiB RAM total (live `apps` VM = 12 GiB, `malay-online-classes` uses ~3.5–4 GiB idle, `hc-gate` throwaway VM = 7 GiB). `studio-prod` is intentionally lean (no ML models, no video transcoding, no Wagtail):

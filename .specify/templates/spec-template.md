@@ -8,6 +8,20 @@
 
 **Input**: User description: "$ARGUMENTS"
 
+## Source Documents *(mandatory — Story Studio Constitution X)*
+
+<!--
+  Copy the slice's "Read first" list from `bash scripts/slice-brief.sh NNN`.
+  Every functional requirement below MUST cite one of these as `path §section`.
+  Do not add requirements that no source document supports; put them under Open Questions instead.
+-->
+
+| Document | Sections implemented in this slice |
+|---|---|
+| `docs/domain/[file].md` | §[n] [title] |
+| `docs/13-api.md` | §7.[n] [rows] |
+| `docs/guides/04-testing-and-golden-universe.md` | §[n] (golden expectations used as acceptance) |
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--
@@ -87,7 +101,7 @@
 
 ### Functional Requirements
 
-- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
+- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"] *(Source: `docs/domain/[file].md §[n]`)*
 - **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]
 - **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
 - **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
@@ -129,3 +143,13 @@
 - [Assumption about scope boundaries, e.g., "Mobile support is out of scope for v1"]
 - [Assumption about data/environment, e.g., "Existing authentication system will be reused"]
 - [Dependency on existing system/service, e.g., "Requires access to the existing user profile API"]
+
+## Open Questions & Doc Issues *(Story Studio)*
+
+<!--
+  List anything the source documents do not answer, or where two documents disagree.
+  For each: what is missing, which doc/section, 2–3 options, recommended option.
+  Resolve with the owner (simple words) before /speckit-implement. Never invent fields, endpoints, or error codes.
+-->
+
+- [None yet]

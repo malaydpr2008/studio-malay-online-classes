@@ -1,0 +1,33 @@
+# PR checks (ADR-0003 Amendment, home-cloud D20): one job that runs `just gate` — the one CI definition —
+# on the first PC's self-hosted runner `dev-pc`. Self-hosted runners use no billed GitHub minutes; if that PC is
+# off, the job waits in the queue (it never falls back to a GitHub-hosted runner).
+# The first PC is untrusted (home-cloud D16): this workflow gets no secrets and read-only repo access, and its
+# result never decides a deploy — only the server's hc-gate does (D17).
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  # one run per branch: a newer push cancels the older run
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: gate (just gate)
+    runs-on: [self-hosted, linux, x64, dev-pc]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: just gate
+        run: just gate

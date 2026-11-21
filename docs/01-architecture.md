@@ -21,7 +21,7 @@ flowchart LR
 Mirrors `malay-online-classes` so tooling, workflows, and operational mental models stay identical across projects:
 
 ```text
-novel-malay-online-classes/
+studio-malay-online-classes/
 ├── apps/
 │   ├── api/                    # Django 5.2 + DRF + Celery (no Wagtail)
 │   │   ├── config/             # settings/{base,dev,ci,prod}.py, urls.py, celery.py

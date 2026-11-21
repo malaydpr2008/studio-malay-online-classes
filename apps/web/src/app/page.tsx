@@ -10,8 +10,7 @@ export default async function HomePage() {
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-16">
       <h1 className="font-serif text-4xl">Story Studio</h1>
       <p className="text-muted">
-        Private studio for story universes. Nothing to write yet — the
-        foundation is being built.
+        Private studio for story universes. Nothing to write yet — the foundation is being built.
       </p>
       <section
         aria-labelledby="status-heading"
@@ -22,16 +21,10 @@ export default async function HomePage() {
         </h2>
         <p data-testid="api-status">
           API:{" "}
-          <span
-            className={
-              health.ok ? "text-status-finalized" : "text-conflict-error"
-            }
-          >
+          <span className={health.ok ? "text-status-finalized" : "text-conflict-error"}>
             {health.label}
           </span>
-          {health.version ? (
-            <span className="text-muted"> · {health.version}</span>
-          ) : null}
+          {health.version ? <span className="text-muted"> · {health.version}</span> : null}
         </p>
       </section>
       <ThemeSwitcher />

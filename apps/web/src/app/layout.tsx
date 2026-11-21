@@ -17,9 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
-      <body className="min-h-screen bg-canvas font-sans text-primary antialiased">
-        {children}
-      </body>
+      <body className="min-h-screen bg-canvas font-sans text-primary antialiased">{children}</body>
     </html>
   );
 }

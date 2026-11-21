@@ -11,11 +11,7 @@ const HEX = /#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?\b/;
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    return statSync(path).isDirectory()
-      ? files(path)
-      : /\.(ts|tsx|css)$/.test(name)
-        ? [path]
-        : [];
+    return statSync(path).isDirectory() ? files(path) : /\.(ts|tsx|css)$/.test(name) ? [path] : [];
   });
 }
 

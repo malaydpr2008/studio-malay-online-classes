@@ -8,9 +8,7 @@ test.describe("production router", () => {
     "Caddyfile.prod headers are checked in the gate (compose.ci.yml)",
   );
 
-  test("documents carry a strict CSP and security headers", async ({
-    request,
-  }) => {
+  test("documents carry a strict CSP and security headers", async ({ request }) => {
     const response = await request.get("/");
     const headers = response.headers();
     const csp = headers["content-security-policy"] ?? "";

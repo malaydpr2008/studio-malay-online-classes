@@ -100,23 +100,18 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [TokenName, TokenName]> = (
 ).flatMap((fg) => BACKGROUNDS.map((bg) => [fg, bg] as const));
 
 /** Non-text UI (borders, focus ring, status dots, conflict badges): WCAG 2.2 AA 1.4.11 (3:1). */
-export const UI_PAIRS: ReadonlyArray<readonly [TokenName, TokenName]> =
-  TOKEN_NAMES.filter(
-    (name) =>
-      name === "border-subtle" ||
-      name === "focus-ring" ||
-      name.startsWith("status-") ||
-      name.startsWith("conflict-") ||
-      name.startsWith("canon-"),
-  ).flatMap((fg) =>
-    (["bg-paper", "bg-panel"] as const).map((bg) => [fg, bg] as const),
-  );
+export const UI_PAIRS: ReadonlyArray<readonly [TokenName, TokenName]> = TOKEN_NAMES.filter(
+  (name) =>
+    name === "border-subtle" ||
+    name === "focus-ring" ||
+    name.startsWith("status-") ||
+    name.startsWith("conflict-") ||
+    name.startsWith("canon-"),
+).flatMap((fg) => (["bg-paper", "bg-panel"] as const).map((bg) => [fg, bg] as const));
 
 export function relativeLuminance(hex: string): number {
   const value = hex.replace("#", "");
-  const channels = [0, 2, 4].map(
-    (i) => parseInt(value.slice(i, i + 2), 16) / 255,
-  );
+  const channels = [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16) / 255);
   const [r, g, b] = channels.map((c) =>
     c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
   ) as [number, number, number];
@@ -124,8 +119,9 @@ export function relativeLuminance(hex: string): number {
 }
 
 export function contrastRatio(a: string, b: string): number {
-  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort(
-    (x, y) => y - x,
-  ) as [number, number];
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x) as [
+    number,
+    number,
+  ];
   return (hi + 0.05) / (lo + 0.05);
 }

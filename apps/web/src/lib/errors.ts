@@ -18,19 +18,12 @@ export class ApiError extends Error {
   readonly current: unknown;
 
   constructor(status: number, body: unknown) {
-    const data = (
-      typeof body === "object" && body !== null ? body : {}
-    ) as Record<string, unknown>;
-    const detail =
-      typeof data.detail === "string"
-        ? data.detail
-        : `Request failed (${status})`;
+    const data = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+    const detail = typeof data.detail === "string" ? data.detail : `Request failed (${status})`;
     super(detail);
     this.name = "ApiError";
     this.status = status;
-    this.type = (
-      typeof data.type === "string" ? data.type : defaultType(status)
-    ) as ApiErrorType;
+    this.type = (typeof data.type === "string" ? data.type : defaultType(status)) as ApiErrorType;
     this.code = typeof data.code === "string" ? data.code : this.type;
     this.fields = (data.fields as Record<string, string[]> | undefined) ?? {};
     this.current = data.current;

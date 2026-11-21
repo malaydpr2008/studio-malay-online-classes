@@ -24,9 +24,7 @@ describe("unwrap", () => {
       detail: "A place can't be inside itself.",
       fields: {},
     };
-    const error = await unwrap(result(422, undefined, body)).catch(
-      (e: unknown) => e,
-    );
+    const error = await unwrap(result(422, undefined, body)).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
       status: 422,
@@ -43,9 +41,7 @@ describe("unwrap", () => {
       detail: "Changed elsewhere.",
       current: { revision: 7 },
     };
-    const error = (await unwrap(result(409, undefined, body)).catch(
-      (e: unknown) => e,
-    )) as ApiError;
+    const error = (await unwrap(result(409, undefined, body)).catch((e: unknown) => e)) as ApiError;
     expect(error.current).toEqual({ revision: 7 });
   });
 

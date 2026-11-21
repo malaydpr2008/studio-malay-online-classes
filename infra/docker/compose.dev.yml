@@ -44,6 +44,9 @@ services:
     volumes:
       - ../../apps/web:/repo/apps/web
       - ../../packages/api-client:/repo/packages/api-client
+      # repo-root Prettier settings, so `just web-format` formats exactly like the gate
+      - ../../.prettierrc.json:/repo/.prettierrc.json:ro
+      - ../../.prettierignore:/repo/.prettierignore:ro
       - /repo/node_modules
       - /repo/apps/web/node_modules
       - /repo/packages/api-client/node_modules

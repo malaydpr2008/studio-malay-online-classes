@@ -2,11 +2,7 @@
  * @studio/api-client — the only way the web app calls the Story Studio API (Constitution I).
  * Paths and types come from src/schema.d.ts (generated); never call the API with untyped fetch.
  */
-import createClient, {
-  type Client,
-  type ClientOptions,
-  type Middleware,
-} from "openapi-fetch";
+import createClient, { type Client, type ClientOptions, type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 export type { components, paths };
@@ -38,9 +34,7 @@ export function csrfMiddleware(getToken: () => string | undefined): Middleware {
   };
 }
 
-export function createStudioClient(
-  options: StudioClientOptions = {},
-): StudioClient {
+export function createStudioClient(options: StudioClientOptions = {}): StudioClient {
   const client = createClient<paths>({
     baseUrl: options.baseUrl ?? "",
     credentials: options.credentials ?? "include",

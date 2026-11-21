@@ -2,6 +2,7 @@
 Sync Impact Report
 - Version change: template → 1.0.0 (initial ratification, 2026-11-20)
 - Amendment 1.1.0 (2026-11-20, ADR-0007): Standardized public subdomain and runtime identifiers to `studio.malayonlineclasses.in` (**Story Studio**, `studio_db`, `studio-prod`) and documented the deferred Film / Screenplay, Breakdown, Stripboard, Storyboard & Browser Animatic module (`docs/11-film-and-screenplay.md`, Slices `013`–`015`) sharing the same Project, Story Bible, Media Library, and Timeline Continuity Engine.
+- Amendment 1.2.0 (2026-11-21, `home-cloud` D20, ADR-0003 amendment): Principle VIII. PR checks run `just gate` on the first PC's self-hosted runner `dev-pc` (the server is short of memory); the server's `hc-gate` stays the only go-live check on `main`. Dev toolchains run in the memory-limited dev VM (`home-cloud` S22).
 - Principles added: I–IX (tailored for studio.malayonlineclasses.in)
 - Sections added: Technology & Platform Constraints; Development Workflow & Quality Gates; Governance
 - Dependent docs: GEMINI.md, CLAUDE.md, docs/00-vision.md through docs/10-agent-team.md, docs/adr/0007
@@ -33,7 +34,7 @@ All novel projects, Story Bible entries, timelines, drafts, and uploaded artwork
 The application runs in Docker Compose (`infra/docker/compose.prod.yml`) on the home Ubuntu server inside the shared `apps` VM alongside `malayonlineclasses.in`, using its own PostgreSQL 17 database (`studio_db`), isolated HDD media folder (`/srv/hdd/media/studio-malay-online-classes/`), and a hostname on the existing Cloudflare Tunnel (`studio.malayonlineclasses.in`). Total steady-state RAM MUST stay ≤ 1.5 GiB so it never starves `malayonlineclasses.in` or the 7 GiB CI gate VM. Zero paid services or credit cards (home-cloud D5). Everything MUST remain portable to any standard Linux/Docker host (including AWS).
 
 ### VIII. Zero GitHub Minutes — Local Gate Is Law
-CI runs locally on this Ubuntu server inside isolated throwaway Incus VMs (`ci-base` / `br-ci`) via `hc-gate` executing `just gate` (0 GitHub Actions minutes). Every slice MUST pass `just gate` (lint, typechecks, migration checks, pytest, Vitest, Next.js build, OpenAPI client freshness, and Playwright E2E) before merging to `main`. A real failing test never gets waived.
+`just gate` is the one CI definition, and no run uses billed GitHub minutes. Every PR MUST pass `just gate` (lint, typechecks, migration checks, pytest, Vitest, Next.js build, OpenAPI client freshness, and Playwright E2E) on the first PC's self-hosted runner `dev-pc` before merging to `main`. Only the server's `hc-gate`, running `just gate` on each new `main` commit inside a throwaway Incus VM (`ci-base` / `br-ci`), decides what goes live: the first PC is untrusted (`home-cloud` D16/D17) and never holds secrets. A real failing test never gets waived.
 
 ### IX. Boring Technology, Clean Extension Points
 Prefer Django/DRF built-ins, PostgreSQL 17, TipTap/ProseMirror, and mature Python document/image libraries (`python-docx`, `ebooklib`, `WeasyPrint`, `Pillow` + `libraqm0`) over speculative custom frameworks. Design clean seams for deferred capabilities (AI image generation hooks, Vertical Webtoon strip export, collaborator invites) without building unused code early (YAGNI).
@@ -59,4 +60,4 @@ Prefer Django/DRF built-ins, PostgreSQL 17, TipTap/ProseMirror, and mature Pytho
 
 This constitution supersedes ad-hoc preferences. Amendments require a documented rationale, a semantic version bump, and updates to dependent docs. Every `/speckit-plan` MUST include a Constitution Check against Principles I–IX.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-20
+**Version**: 1.2.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-21

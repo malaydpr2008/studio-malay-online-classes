@@ -55,8 +55,8 @@ The project constitution lives at `.specify/memory/constitution.md` (v1.1.0) and
 
 ## Core Guardrails
 - **API-First:** Domain rules (permissions, continuity conflict engine, exports, comic beat extraction) live in Django Python services, never duplicated in React.
-- **Local CI only (0 GitHub Actions minutes):** All full CI checks run via `just gate` inside isolated throwaway `ci-base` Incus VMs (`hc-gate`, sharing `/run/home-cloud-gate.lock` with `malay-online-classes`).
-- **Keep the Ubuntu host clean:** Run Docker/Node/Python dev toolchains inside an isolated dev VM (`studio-dev`), never directly on the production Ubuntu host.
+- **CI (0 billed GitHub minutes; `home-cloud` D20):** PR checks run `just gate` on the first PC's self-hosted runner `dev-pc` (Windows PC; untrusted, D16: tests only, never secrets). The **go-live check** is the server's `hc-gate`: `just gate` on each new `main` commit inside a throwaway `ci-base` Incus VM (sharing `/run/home-cloud-gate.lock` with `malay-online-classes`). Only it decides a deploy (D17).
+- **Keep the Ubuntu host clean:** Run Docker/Node/Python dev toolchains inside the memory-limited dev VM (`home-cloud` S22), never directly on the production Ubuntu host.
 - **Privacy & Security:** All projects and media are strictly private behind auth (`ProjectMember` scoped); never expose direct public media URLs; never commit `.env` files or secrets.
 - **Unicode / Devanagari:** Always verify proper Devanagari shaping (Noto fonts + HarfBuzz/Pango/Raqm) in editor, PDF/EPUB/DOCX exports, and comic lettering.
 - **Simple words** in every report to the owner. Ask before anything that costs money, needs a card, exposes a public endpoint, or deletes data.

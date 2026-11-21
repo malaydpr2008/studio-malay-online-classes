@@ -29,8 +29,8 @@ Because `studio_db` runs on the host's native PostgreSQL 17 and artwork lives on
 ## 3. Local Development & Zero-Minute Local CI on This PC
 The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv` installed directly on the host OS. Therefore:
 
-### A. Day-to-Day Development (`studio-dev` Incus VM — Slice 000)
-- A dedicated lightweight Incus VM (`studio-dev`, e.g., 4 vCPU, 4 GiB RAM on `br-ci` or a dev bridge, mount-sharing `/home/malay-dixit/AI_Lab/studio-malay-online-classes`) runs Docker Compose (`compose.dev.yml`) with hot-reloading Next.js, Django, local Postgres 17, Redis, and Mailpit.
+### A. Day-to-Day Development (the dev VM, `home-cloud` S22 — before Slice 000)
+- The memory-limited development VM that `home-cloud` S22 builds for the app and Studio (size from S22's measurements; the server is short of memory, D20), mount-sharing `/home/malay-dixit/AI_Lab/studio-malay-online-classes`, runs Docker Compose (`compose.dev.yml`) with hot-reloading Next.js, Django, local Postgres 17, Redis, and Mailpit.
 - Keeps the Ubuntu production host 100% clean and gives < 5 second fast feedback (`just lint`, `just test`, `just typecheck`) while coding!
 - Stopped automatically when not coding so it consumes 0 RAM during idle/production hours.
 
@@ -46,7 +46,7 @@ The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv
   6. Web lint (`eslint` incl. `jsx-a11y`), format (`prettier`), TypeScript (`typecheck`), unit tests (`vitest` incl. AA token contrast)
   7. Next.js production build (`pnpm --filter web build`)
   8. Playwright E2E smoke & feature suite against `compose.ci.yml` (`Caddyfile.prod` + real headers/CSP!)
-- After `hc-gate` finishes a PR branch check, `gh` posts the `ci/local-gate` commit status + summary directly onto GitHub — **0 GitHub Actions minutes consumed**.
+- **PR branches are not tested here (`home-cloud` D20, 2026-11-21):** `.github/workflows/ci.yml` runs the same `just gate` on the first PC's self-hosted runner `dev-pc` (no billed minutes). `hc-gate` tests only new `main` commits, and only its result decides a deploy (the first PC is untrusted, D16/D17).
 
 ## 4. Monitoring & Alerts (`hc-watch`)
 Once Slice 009 launches, `home-cloud/infra/watch/` adds lightweight health checks for `https://studio.malayonlineclasses.in/healthz` and `/api/v1/health/`, sending Telegram alerts on sustained outage alongside `malayonlineclasses.in`.

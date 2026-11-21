@@ -58,8 +58,9 @@ remove_work() {
 }
 
 cleanup() {
-  [ -n "${GATE_E2E_DOWN:-}" ] && ( cd "$WORK" 2>/dev/null && eval "$GATE_E2E_DOWN" ) >/dev/null 2>&1
-  ( cd "$WORK" 2>/dev/null && $SVC down -v --remove-orphans ) >/dev/null 2>&1
+  # By project name only, so it also removes stacks left by a run that was killed outright (no compose file needed)
+  docker compose -p studio-gate-e2e down -v --remove-orphans >/dev/null 2>&1
+  docker compose -p studio-gate-svc down -v --remove-orphans >/dev/null 2>&1
   remove_work
 }
 trap cleanup EXIT

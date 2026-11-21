@@ -7,7 +7,7 @@
 | ID | Criterion | Result | Evidence |
 |---|---|---|---|
 | SC-001 | Dev stack healthy < 10 min first build, < 2 min later | ✅ first build ~11 min (most of it image downloads; within reason, measured once), **warm start 27 s** | `just dev-up` in the dev VM |
-| SC-002 | `just gate` PASS on a clean commit; FAIL exit 1 on a failing test | ✅ dev VM: `GATE 38e76a3… PASS total 2m16s` (13/13 steps; e2e 16 passed incl. 6 production-header tests). Trial commit with `test_gate_trial_must_fail.py`: `GATE f0ce829… FAIL`, exit 1, only `api-tests` failed, the other 12 steps ran. ⏳ `dev-pc`: needs the owner's runner (follow-up, before Slice 001 merges). ⏳ `hc-gate`: needs Slice 000 on `main` (follow-up, before Slice 012) | `.gate/logs/` |
+| SC-002 | `just gate` PASS on a clean commit; FAIL exit 1 on a failing test | ✅ dev VM: `GATE 38e76a3… PASS total 2m16s` (13/13 steps; e2e 16 passed incl. 6 production-header tests); after the audit fixes `GATE 7429ae6… PASS total 2m30s` (e2e 20 passed: + 50 MB limit → 413, `/_allauth/` no-store). Trial commit with `test_gate_trial_must_fail.py`: `GATE f0ce829… FAIL`, exit 1, only `api-tests` failed, the other 12 steps ran. ⏳ `dev-pc`: needs the owner's runner (follow-up, before Slice 001 merges). ⏳ `hc-gate`: needs Slice 000 on `main` (follow-up, before Slice 012) | `.gate/logs/` |
 | SC-003 | 0 billed GitHub minutes | ✅ `.github/workflows/ci.yml` uses only `[self-hosted, linux, x64, dev-pc]` | workflow file |
 | SC-004 | Nothing left after pass / fail / interrupt | ✅ after PASS, FAIL and an interrupted run (`timeout -s INT 75 just gate` → "gate: interrupted"): 0 `studio-gate` containers, 0 networks, work folder removed; only the two intended cache volumes (`studio-gate-uv`, `studio-gate-pnpm`) remain | `docker ps -a`, `docker network ls`, `ls ~/.cache/studio-gate` |
 | SC-005 | Dev stack < 3 GiB idle | ✅ **≈ 658 MiB** after 90 s idle (web 443, worker 90, api 79, postgres 25, caddy 10, mailpit 7, redis 4 MiB) | `docker stats --no-stream` |
@@ -33,6 +33,25 @@
 - API: 21 pytest (health 5, settings guards 14, extensions 2) — all pass; ruff, mypy, migrations check clean.
 - Web: 116 Vitest (tokens 110, raw hex 1, api 4, theme switcher 1) — all pass; ESLint (incl. jsx-a11y, react-hooks), tsc strict, Prettier clean.
 - E2E: dev stack 10 passed / 6 skipped (header tests run only behind `Caddyfile.prod`); gate 16 passed.
+
+## Audit (qa-security-reviewer)
+
+- First pass: Studio repo **approved** (no blocking findings); home-cloud change **BLOCK** with 1 HIGH + 4 MEDIUM, all fixed in home-cloud `e386359`: Studio memory waits no longer reach the website's alert file; one deployable/key per repo; trial test written by git (no symlink-following); one VM run per poll, website first; broken `repos.json` never stops the website, and `apply.sh` validates with `hc-gate check-config`.
+- Studio warnings fixed in `7429ae6`: fork PRs never run on `dev-pc` + owner setting "require approval"; pinned checkout; gate reads steps/versions from the clean clone; old toolbox images pruned; `no-store` on `/_allauth/*`; 413 test; `.dockerignore` `.env.*`.
+- Accepted on purpose: E2E stack start failure counts as FAIL (an app that can't start is a real refusal); `trusted_proxies private_ranges` until Slice 012 (Caddy has no published port in production; narrow it there before any per-IP limit); `hc-apps` unchanged (commit IDs of two repos can't collide).
+
+## Constitution re-check
+
+- I API-first: ✅ health in OpenAPI; web calls it through the generated client only.
+- II Slices: ✅ spec → plan → tasks → validation.
+- III Test-first: ✅ health, settings guards, contrast, gate pass/fail proofs.
+- IV Text-first: ✅ n/a (no editor yet).
+- V Unicode: ✅ Noto + libraqm in the toolbox; prose tests start in 003.
+- VI Private & secure: ✅ DenyAll default, strict CSP/headers, internal media 404, read-only workflow, own deploy key.
+- VII Lean: ✅ 658 MiB dev stack idle; nothing on the host; no video, no AI.
+- VIII Local gate: ✅ `just gate` single definition; ⏳ `dev-pc` and `hc-gate` PASS proofs are follow-ups.
+- IX Boring tech: ✅ same tools as the sibling.
+- X Docs are the contract: ✅ spec cites sources; two doc issues fixed (constitution 1.3.1, `docs/09` §3.B).
 
 ## Notes and lessons (for later slices)
 

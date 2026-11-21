@@ -20,7 +20,8 @@ Specs cite docs as `path §section`. Never build anything marked **Reserved**.
 ## Current status (2026-11-22)
 - **Planning:** complete and implementer-ready — docs `00`–`15`, `docs/domain/00`–`10`, `docs/guides/00`–`04`, ADRs `0001`–`0013`, constitution v1.3.1, 7-agent team.
 - **Order:** novel first (`000`–`013`), comics (`014`–`016`), film (`017`–`019`, deferred), AI node on a second PC (`020`, deferred), video/audio (`021`, blocked until static IP without Cloudflare).
-- **Next slice:** `000` — Foundation & Local CI Gate. Start with `/slice-kickoff 000`.
+- **Slice 000 ✅ (2026-11-22):** dev stack in the dev VM (`just dev-up`), `just gate` (13 steps, ~2.5 min warm), PR workflow on `dev-pc` (runner registration pending: owner), `hc-gate` tests Story Studio too (`home-cloud` R24). Dev VM rules: see `docs/09-ops.md` §3.A.
+- **Next slice:** `001` — Accounts, Auth & Universe Workspace. Start with `/slice-kickoff 001`. Its PR may merge only after the `dev-pc` runner checks it.
 - **Owner to confirm at Slice 011 kickoff:** Offline Project Folder layout (DRAFT v0 in `docs/14-offline-project-folder.md` §3).
 
 ## Read before touching

@@ -7,7 +7,7 @@
 | ID | Criterion | Result | Evidence |
 |---|---|---|---|
 | SC-001 | Dev stack healthy < 10 min first build, < 2 min later | ✅ first build ~11 min (most of it image downloads; within reason, measured once), **warm start 27 s** | `just dev-up` in the dev VM |
-| SC-002 | `just gate` PASS on a clean commit; FAIL exit 1 on a failing test | ✅ dev VM: `GATE 38e76a3… PASS total 2m16s` (13/13 steps; e2e 16 passed incl. 6 production-header tests); after the audit fixes `GATE 7429ae6… PASS total 2m30s` (e2e 20 passed: + 50 MB limit → 413, `/_allauth/` no-store). Trial commit with `test_gate_trial_must_fail.py`: `GATE f0ce829… FAIL`, exit 1, only `api-tests` failed, the other 12 steps ran. ⏳ `dev-pc`: needs the owner's runner (follow-up, before Slice 001 merges). ⏳ `hc-gate`: needs Slice 000 on `main` (follow-up, before Slice 012) | `.gate/logs/` |
+| SC-002 | `just gate` PASS on a clean commit; FAIL exit 1 on a failing test | ✅ dev VM: `GATE 38e76a3… PASS total 2m16s` (13/13 steps; e2e 16 passed incl. 6 production-header tests); after the audit fixes `GATE 7429ae6… PASS total 2m30s` (e2e 20 passed: + 50 MB limit → 413, `/_allauth/` no-store). Trial commit with `test_gate_trial_must_fail.py`: `GATE f0ce829… FAIL`, exit 1, only `api-tests` failed, the other 12 steps ran. ⏳ `dev-pc`: needs the owner's runner (follow-up, before Slice 001 merges). ✅ `hc-gate` (server, throwaway `ci-base` VM): merge commit `07c6f37` → **PASS, 7m41s, peak 1508 MiB**, written to `studio-deployable` only; `--trial-failing` → `485fc63` **FAIL, exit 1, failed: api-tests**; the website's `deployable` unchanged (`782ce325d573`) | `.gate/logs/` |
 | SC-003 | 0 billed GitHub minutes | ✅ `.github/workflows/ci.yml` uses only `[self-hosted, linux, x64, dev-pc]` | workflow file |
 | SC-004 | Nothing left after pass / fail / interrupt | ✅ after PASS, FAIL and an interrupted run (`timeout -s INT 75 just gate` → "gate: interrupted"): 0 `studio-gate` containers, 0 networks, work folder removed; only the two intended cache volumes (`studio-gate-uv`, `studio-gate-pnpm`) remain | `docker ps -a`, `docker network ls`, `ls ~/.cache/studio-gate` |
 | SC-005 | Dev stack < 3 GiB idle | ✅ **≈ 658 MiB** after 90 s idle (web 443, worker 90, api 79, postgres 25, caddy 10, mailpit 7, redis 4 MiB) | `docker stats --no-stream` |
@@ -24,7 +24,7 @@
 | US2-1..4 | ✅ see SC-002/SC-004; the gate prints `gate: uncommitted changes are NOT tested (only <sha> is)` with a dirty tree |
 | US2-5 | ✅ by design: projects `studio-gate-*` vs the website's `moc-gate-*`; no database ports published (check containers join the stack networks) |
 | US3 | ✅ workflow written (read-only, no secrets, no `pull_request_target`); ⏳ real PR run after the owner registers the runner |
-| US4 | ✅ `hc-gate` multi-repo installed (home-cloud branch `s06-multi-repo-gate`, R24): website status identical except a new `repo` column; website poll still `782ce325d573 already tested: PASS`; Studio fetched with its own read-only deploy key and tested in a throwaway VM (`20261121T205138-studio-e31b048172bd`: FAIL "No justfile found", as expected for the docs-only `main`). ⏳ PASS on a real Studio `main` after this slice merges |
+| US4 | ✅ `hc-gate` multi-repo installed (home-cloud branch `s06-multi-repo-gate`, R24): website status identical except a new `repo` column; website poll still `782ce325d573 already tested: PASS`; Studio fetched with its own read-only deploy key and tested in a throwaway VM (`20261121T205138-studio-e31b048172bd`: FAIL "No justfile found", as expected for the docs-only `main`). ✅ PASS on Studio `main` `07c6f37` (7m41s) and FAIL on the trial commit (see SC-002) |
 | US5 | ✅ `just gen-client` writes `schema.yml` (validated, 0 warnings) + `src/schema.d.ts`; `client-fresh` gate step |
 | US6 | ✅ tokens in `tokens.css` + mirror; `no-raw-hex.test.ts`; axe passes in light/sepia/dark on desktop and mobile |
 
@@ -50,7 +50,7 @@
 - V Unicode: ✅ Noto + libraqm in the toolbox; prose tests start in 003.
 - VI Private & secure: ✅ DenyAll default, strict CSP/headers, internal media 404, read-only workflow, own deploy key.
 - VII Lean: ✅ 658 MiB dev stack idle; nothing on the host; no video, no AI.
-- VIII Local gate: ✅ `just gate` single definition; ⏳ `dev-pc` and `hc-gate` PASS proofs are follow-ups.
+- VIII Local gate: ✅ `just gate` single definition; `hc-gate` PASS/FAIL proven on the server; ⏳ `dev-pc` proof waits for the owner's runner.
 - IX Boring tech: ✅ same tools as the sibling.
 - X Docs are the contract: ✅ spec cites sources; two doc issues fixed (constitution 1.3.1, `docs/09` §3.B).
 
@@ -69,5 +69,5 @@
 | Item | Owner | Needed before |
 |---|---|---|
 | Register a GitHub runner for this repo on the first PC (labels `dev-pc`), see quickstart §4; then prove one PASS and one FAIL PR run | Owner | Slice 001 merges |
-| `hc-gate run --repo studio` PASS on Slice 000's merge commit, and `--trial-failing` FAIL | Studio agent | Slice 012 |
+| ~~`hc-gate run --repo studio` PASS on Slice 000's merge commit, and `--trial-failing` FAIL~~ ✅ done 2026-11-22 | Studio agent | — |
 | Merge home-cloud PR `s06-multi-repo-gate` after the server agent's #31 → #32 → #33 | Server agent / owner | — |

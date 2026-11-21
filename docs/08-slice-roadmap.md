@@ -1,107 +1,172 @@
 # 08 · Vertical Slice Roadmap
 
-Each slice is one Spec Kit feature following `/slice-kickoff NNN` (`/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-checklist` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`) and `/slice-wrapup`. Every slice MUST pass `just gate` as its PR check on the first PC's runner `dev-pc` before merging to `main`; the server's `hc-gate` then re-runs it on `main` in a clean throwaway `ci-base` Incus VM before anything goes live (0 billed GitHub minutes, `home-cloud` D20).
+Each slice is one Spec Kit feature: `/slice-kickoff NNN` (`specify → clarify → plan → checklist → tasks → analyze`, owner approval, then `implement`) and `/slice-wrapup`. Every PR passes `just gate` on the first PC's runner `dev-pc`; the server's `hc-gate` re-runs it on `main` in a throwaway `ci-base` VM before anything goes live (0 billed GitHub minutes, `home-cloud` D20).
 
-Status: ⬜ not started · ⏸ deferred · 🟨 spec · 🟦 in progress · ✅ done
+**How to use a brief:** `bash scripts/slice-brief.sh NNN` prints the row and the brief below. **Read first** = the complete context pack: read those files/sections (plus `docs/guides/00-start-here.md`, `01-glossary.md` and your layer's playbook) and nothing else. The spec's "Source documents" section must list them.
+
+**Order:** novel first (000–013), then comics (014–016). Film (017–019), AI node (020) and video (021) are deferred.
+
+Status: ⬜ not started · ⏸ deferred · ⛔ blocked · 🟨 spec · 🟦 in progress · ✅ done
 
 | # | Slice | Depends on | Status |
 |---|---|---|---|
-| 000 | Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`) | — | ⬜ |
-| 001 | Accounts, Auth & Private Project Workspace | 000 | ⬜ |
-| 002 | Novel Hierarchy, Binder, Outliner & Corkboard | 001 | ⬜ |
-| 003 | Distraction-Free Scene Editor, Beats, Snapshots & Search | 002 | ⬜ |
-| 004 | Story Bible (Characters, Hierarchical Environments, Items, Lore, Plotlines, Relationships) | 003 | ⬜ |
-| 005 | Shared Project Media Library & Entity/Scene Galleries | 004 | ⬜ |
-| 006 | Timeline Editor (Unified Story-Time, Scene Sync & Swimlanes) | 004 | ⬜ |
-| 007 | Continuity Conflict Engine & Inspector | 006 | ⬜ |
-| 008 | Novel & Story Bible Exports + Portable Project ZIP Backup | 005, 007 | ⬜ |
-| 009 | Production Ops & Launch on `home-cloud` (`studio.malayonlineclasses.in`) | 001 *(deployable early — right after 003 or 007!)* | ⬜ |
-| 010 | Collaboration & Multi-Writer Readiness | 005, 009 | ⬜ |
-| 011 | Comic Creator I — Finalized Prose Beat Extractor & Auto-Page Builder *(Final Phase)* | 005, 008 | ⬜ |
-| 012 | Comic Creator II — Visual Canvas Editor & High-Res Exports *(Final Phase)* | 011 | ⬜ |
-| 013 | Film I — Screenplay Editor, Series Structure & Novel-to-Screenplay Adapter *(Future Phase 3)* | 004, 006 | ⏸ deferred (ADR-0007) |
-| 014 | Film II — Color-Coded Script Breakdown, Look/State Continuity & Stripboard/Call Sheets *(Future Phase 3)* | 007, 013 | ⏸ deferred (ADR-0007) |
-| 015 | Film III — Shot List, Storyboard, In-Browser Animatic & AI Prompt Package *(Future Phase 3)* | 005, 014 | ⏸ deferred (ADR-0007) |
+| 000 | Foundation & Local CI Gate | — | ⬜ |
+| 001 | Accounts, Auth & Universe Workspace (+ core building blocks) | 000 | ⬜ |
+| 002 | Works & Manuscript Structure (Binder, Outliner, Corkboard, Plotlines, Structure) | 001 | ⬜ |
+| 003 | Scene Editor, Autosave & Offline Buffer, Snapshots, Drafts, Search & Replace | 002 | ⬜ |
+| 004 | Story Bible I — Entity Core, Custom Types, Mentions, Relationships | 003 | ⬜ |
+| 005 | Story Bible II — Worldbuilding Depth, Looks, Arcs, Glossary, Notes Inbox | 004 | ⬜ |
+| 006 | Media Library & Galleries (images + documents) | 005 | ⬜ |
+| 007 | Timeline I — Calendars, Events, Scene Sync, Lifecycle, Swimlanes | 006 | ⬜ |
+| 008 | Continuity Engine & Inspector (rules 1–6) | 007 | ⬜ |
+| 009 | World State, Facts Over Time, Scene Context & Maps | 006, 008 | ⬜ |
+| 010 | Knowledge (Secrets, Rule 7) & Story Threads | 009 | ⬜ |
+| 011 | Exports, Manuscript Import, Offline Project Folder & Hardcopy Pack | 006, 010 | ⬜ |
+| 012 | Production Ops & Launch on `home-cloud` | 001 *(can go live right after 003)* | ⬜ |
+| 013 | Collaboration, Roles & Review Comments | 011, 012 | ⬜ |
+| 014 | Comic I — Adaptation Script & Visual Matching | 011 | ⬜ |
+| 015 | Comic II — Auto Layout, Lettering & Canvas Editor | 014 | ⬜ |
+| 016 | Comic III — Comic Exports & Webtoon | 015 | ⬜ |
+| 017 | Film I — Screenplay, Series Structure & Adapter | 016 | ⏸ deferred |
+| 018 | Film II — Breakdown, Look/State Continuity, Stripboard | 017 | ⏸ deferred |
+| 019 | Film III — Storyboard, Animatic & Prompt Package | 018 | ⏸ deferred |
+| 020 | AI Node on a Second PC | 015, owner approval, a capable second PC | ⏸ deferred |
+| 021 | Video & Audio Media | static IP + site served without Cloudflare | ⛔ blocked |
 
 ---
 
-### 000 · Foundation & Local CI Gate (`just gate` + multi-repo `hc-gate`)
-- **Goal:** A clean, working monorepo skeleton + local dev VM environment + `just gate` as PR check on the first PC's runner `dev-pc` and as go-live check in the multi-repo `hc-gate` (throwaway `ci-base` VMs; 0 billed GitHub minutes, `home-cloud` D20) before any feature code is written.
-- **Scope:** Monorepo layout (`apps/web`, `apps/api`, `packages/api-client`, `infra/docker`, `scripts`); Django 5.2 + DRF + `drf-spectacular` + Celery/Redis skeleton with `/api/v1/health/` and OpenAPI export; Next.js 16 (App Router, TS strict, Tailwind v4 tokens for Light/Sepia/Dark + AA contrast test) skeleton with `/healthz`; `packages/api-client` OpenAPI codegen; `compose.dev.yml`, `compose.ci.yml`, `Caddyfile.dev`, `Caddyfile.prod`; pinned gate toolbox `infra/docker/gate/Dockerfile`; `justfile` + `scripts/gate/{gate.sh,steps.sh}`; `home-cloud` extension to support `studio-malay-online-classes` in `hc-gate` (sharing the single-run lock) and a lightweight isolated dev VM on this Ubuntu server.
-- **Out:** Real auth or novel features.
-- **Acceptance:** `just gate` passes inside a clean throwaway `ci-base` VM (`hc-gate`, `main` commits) and in the PR workflow on the first PC's runner `dev-pc` (`home-cloud` D20), refuses a deliberately failing test in both, and logs the result cleanly with 0 billed GitHub minutes. Development uses the dev VM from `home-cloud` S22.
+### 000 · Foundation & Local CI Gate
+- **Goal:** A working monorepo skeleton, dev VM workflow, and `just gate` as the PR check on `dev-pc` and the go-live check in `hc-gate`, before any feature code.
+- **Scope:** Monorepo (`apps/web`, `apps/api`, `packages/api-client`, `infra/docker`, `scripts`) mirroring `malay-online-classes` (pnpm, uv, `openapi-typescript` + `openapi-fetch`); Django 5.2 + DRF + `drf-spectacular` + Celery/Redis skeleton with `core` app, `/api/v1/health/`, first migration enabling `pg_trgm` + `unaccent`; Next.js 16 skeleton with tokens (Light/Sepia/Dark) + AA contrast unit test + `/healthz`; client codegen (`just schema`, `just gen-client`); `compose.dev.yml`, `compose.ci.yml`, `Caddyfile.dev/prod`; pinned gate toolbox; `justfile` with fixed recipe names (`api-test`, `api-lint`, `migrations-check`, `schema`, `gen-client`, `web-test`, `web-e2e`, `seed-golden`, `gate`); `scripts/gate/{gate.sh,steps.sh}`; `home-cloud` support for this repo in `hc-gate` (shared lock) and dev VM (S22).
+- **Out:** Auth, any domain model.
+- **Read first:** `.specify/memory/constitution.md`; `docs/01-architecture.md`; `docs/09-ops.md`; `docs/adr/0001`, `0002`, `0003`; `docs/domain/00-conventions.md` §1–§2, §11; `docs/guides/02-backend-playbook.md` §1, §6; `docs/guides/03-frontend-playbook.md` §1–§2, §10; `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md`.
+- **Agents:** `ops-gate-engineer` (lead), `backend-engineer`, `frontend-engineer`; audit `qa-security-reviewer`.
+- **Acceptance:** `just gate` passes in a clean `ci-base` VM and on `dev-pc`, refuses a deliberately failing test in both, logs results, 0 billed minutes; `/api/v1/health/` and `/healthz` respond in the dev stack.
 
-### 001 · Accounts, Auth & Private Project Workspace
-- **Goal:** The owner can sign in securely and create, open, edit metadata for, archive, or trash Novel/Series projects.
-- **Scope:** Custom `User` model, `django-allauth` headless (Email + Password, Google OAuth, TOTP 2FA), `ALLOW_SIGNUPS=false` default toggle, `/auth/login`, `/auth/mfa`, `/me` settings (theme, font, timezone); `Project` (including `enabled_modules`, default `["novel"]`, ready for `"comic"` and `"film"` without extra clicks) & `ProjectMember` (`owner|editor|illustrator|reader`) with strict backend queryset scoping & permission classes; Projects Dashboard (`/`) with create/open/archive/soft-delete; auto-creation of Book 1 + Chapter 1 + Scene 1 when `"novel"` is enabled.
-- **Acceptance:** Unauthenticated requests cannot access any project API or page; owner signs in, creates a novel project, opens it, and a second test user receives 403/404 on that project.
+### 001 · Accounts, Auth & Universe Workspace
+- **Goal:** The owner signs in securely and creates, opens, edits, archives and trashes universes; all shared backend building blocks exist.
+- **Scope:** `core` building blocks (base models, `exactly_one`, ordering, revision helper, error handler + codes, `ProjectScopedViewSet`, role permissions table, cursor pagination, `BackgroundJob` model stub, factories, `api_client_for` fixtures, golden builder skeleton); custom `User`; allauth headless (email+password, Google OAuth, TOTP), `ALLOW_SIGNUPS=false`; `Project` + `ProjectMember`; `create_project` service; `/projects/by-slug/`; Trash endpoints (generic, kinds registered per slice); Universes dashboard; `/me` (theme, timezone, editor prefs); settings shell.
+- **Out:** Works/scenes (002), invites (013).
+- **Read first:** `docs/domain/00-conventions.md` (all); `docs/domain/01-accounts-projects.md`; `docs/13-api.md` §1–§6, §7.1; `docs/07-ui-and-information-architecture.md` §2 (rows for slice 001), §3, §5, §7–§8; `docs/guides/04-testing-and-golden-universe.md` §1–§2.
+- **Agents:** `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`.
+- **Acceptance:** Anonymous requests get 401 on every project API; owner signs in (incl. TOTP), creates universe "Aryavarta", sees it on the dashboard, archives and restores it; a second user gets **404** on it; the error shape and a revision conflict are proven by API tests; permission table tests run for every role.
 
-### 002 · Novel Hierarchy, Binder, Outliner & Corkboard
-- **Goal:** Full structural planning for a standalone novel or multi-book series using synchronized Binder, Outliner Table, Plotline Matrix, and Corkboard views.
-- **Scope:** `Book`, optional `Part`, `Chapter`, `Scene` metadata (`title`, `synopsis`, `status` pipeline `idea→outline→first_draft→revised→finalized`, `target_word_count`, `is_flashback`, `sort_order`), persistent 3-pane Studio Shell, drag-and-drop Binder tree reordering across chapters/parts, Outliner Table (inline synopsis/status editing, filters, rolled-up word counts), Corkboard card grid with drag-drop reorder, split/merge/duplicate scene, Soft Trash & Restore.
-- **Acceptance:** Author creates a multi-chapter outline across 2 parts, reorders scenes via drag-and-drop in Binder and Corkboard, filters by status in Outliner, and trash/restore preserves all scene data (pytest + Playwright E2E).
+### 002 · Works & Manuscript Structure
+- **Goal:** Plan a whole universe's works: series, novels, novellas, short stories, anthologies, with parts, chapters, scenes, front/back matter, and synced Binder / Outliner / Corkboard views.
+- **Scope:** `Series`, `Work`, `AnthologyEntry`, `Part`, `Chapter`, `Scene` (metadata + craft fields; no editor yet), `MatterPage` (metadata only; its content is edited with the scene editor from 003), `SceneBeat`, `Plotline`, `ScenePlotline`, `StructureBeat` + templates; `reading_order()`; `binder/move`; split/merge/duplicate (metadata level; content split arrives in 003 — split endpoint ships in 003); trash/restore for these kinds; Works manager, Binder, Outliner (filters, plotline matrix, pacing graph, structure guide), Corkboard; `create_project` step 4 (Book 1 → Ch 1 → Sc 1); golden builder §3.1.
+- **Out:** Scene prose editor, snapshots (003); `pov_character` / `primary_location` FKs and their pickers (004).
+- **Read first:** `docs/02-novel-writing-and-outliner.md` §1–§3; `docs/domain/02-manuscript.md` §1–§9, §12–§13, §16 (duplicate only), §18; `docs/13-api.md` §7.2 (rows not marked 003), §8; `docs/07-ui-and-information-architecture.md` §2–§3, §7–§8; `docs/guides/04-testing-and-golden-universe.md` §3.1.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `ux-architect`.
+- **Acceptance:** Golden works/parts/chapters/scenes load via the builder; author drags a scene between chapters and parts (Binder and Corkboard) with correct reading order; a short story holds scenes without chapters while a novel refuses (`chapter_required`); anthology lists the short story; outliner filters by status; structure template "Save the Cat" applied shows 15 beats; trash/restore keeps all data (pytest + Playwright).
 
-### 003 · Distraction-Free Scene Editor, Beats, Snapshots & Search
-- **Goal:** Professional long-form novel drafting with TipTap, Unicode/Devanagari comfort, autosave safety, scene beats, snapshots, word-count goals, and project-wide search/replace.
-- **Scope:** TipTap/ProseMirror rich-text editor (`content_json` + `content_text` + Unicode-aware word counter including Devanagari), inline formatting + scene breaks + optional Dialogue Speaker mark, Light/Sepia/Dark themes + Focus Mode (`Cmd/Ctrl+Shift+F`), debounced autosave with `revision` optimistic lock (`409 Conflict` side-by-side resolution), `SceneBeat` checklist in right Inspector, manual + automatic `SceneSnapshot` with text diff & restore, `WritingSessionLog` daily progress & book target bar, project-wide Search & previewed Replace, `Cmd/Ctrl+K` Command Palette.
-- **Acceptance:** Drafting English and Hindi/Devanagari prose autosaves in < 300 ms, survives reload, resolves a two-tab concurrent edit without silent loss, diffs/restores snapshots, and updates daily word counts accurately.
+### 003 · Scene Editor, Autosave & Offline Buffer, Snapshots, Drafts, Search & Replace
+- **Goal:** Professional drafting in English and Hindi with no lost words.
+- **Scope:** Rich-text validation, plain text, word counter, Markdown converter (needed later but built and round-trip tested here); scene content endpoints; TipTap editor with the full schema (mentions render as plain text until 004), focus mode, themes, fonts; autosave + IndexedDB offline buffer + 409 conflict dialog; split/merge content; snapshots (manual + automatic + retention task) with diff/restore; drafts freeze/compare; `WritingSessionLog` + goals; search & replace (job); command palette; matter page editor uses the same editor.
+- **Out:** Mentions linking to entities (004), timeline tab (007), context tab (009).
+- **Read first:** `docs/02-novel-writing-and-outliner.md` §4–§5; `docs/domain/03-richtext.md` (all); `docs/domain/02-manuscript.md` §7 (content saves), §10–§11, §16–§17; `docs/domain/08-jobs-exports-imports.md` §1; `docs/13-api.md` §7.2 (content, split/merge, snapshots, drafts, search, replace, writing-log), §4; `docs/guides/03-frontend-playbook.md` §5–§6; `docs/guides/04-testing-and-golden-universe.md` §3.6.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `story-domain-expert`.
+- **Acceptance:** English and Hindi prose autosave (p95 < 300 ms API), survive reload and a simulated offline period (buffer restored), two-tab edit gives the conflict dialog with no loss; word count golden tests (incl. S9 = 17) pass; snapshot diff/restore and draft compare work; replace across 3 scenes snapshots each first; Markdown round-trip golden test passes.
 
-### 004 · Story Bible (Characters, Hierarchical Environments, Items, Lore, Plotlines, Relationships)
-- **Goal:** Complete text-first worldbuilding codex deeply linked to the Outliner and Scene Editor.
-- **Scope:** Full CRUD + custom JSON fields + aliases + tags for `Character` (with `birth_tick`/`death_tick` lifecycle), hierarchical `Location` tree (`World → Region → City → Building → Room`, `atmosphere_notes`, `is_mobile`) + `LocationRoute` travel durations, `StoryItem` (`is_unique` flag), `Faction`, `LoreEntry`, `Plotline` (color-coded, powers Outliner Plotline Matrix), `EntityRelationship` (list + interactive graph view); `SceneEntityLink` (`pov|present|mentioned`); `@Character`/`#Location`/`!Item` inline mentions in TipTap editor; right-sidebar Context Bible cards showing active scene entities; auto-computed Appearances tab on every entity page.
-- **Acceptance:** Author creates nested locations with travel routes, links characters (Present vs Mentioned) and unique items inside a scene via `@`/`#` or Inspector, sees their Context Bible cards beside the prose, and views complete appearances on each entity page.
+### 004 · Story Bible I — Entity Core, Custom Types, Mentions, Relationships
+- **Goal:** A text-first, wiki-linked codex for characters, places, items, factions, lore and custom kinds, wired into scenes.
+- **Scope:** `EntityType` (+ seeding + hidden-until-shipped kinds), `WorldEntity`, `Character`, `Location` (+ tree selectors, move), `LocationRoute`, `Item`, `Faction`, `LoreEntry`, custom entities + field schema validation; migration adding `Scene.pov_character` and `Scene.primary_location`; `RelationType` seeds, `EntityRelationship` (tick bounds only; event bounds in 007), family tree; `SceneEntityLink` rules; mentions in editor and descriptions; `MentionIndex` + backlinks; merge (job) and purge-mentions (job); Bible hub, entity pages (Profile, Appearances, Backlinks, Relationships), relationship graph; scene inspector "Cast & Tags"; POV/location pickers in outliner/editor; golden builder §3.2 (core parts).
+- **Out:** Species/culture/language/religion/magic/titles, looks, arcs, notes (005); galleries (006).
+- **Read first:** `docs/04-story-bible-and-galleries.md` §1–§4; `docs/12-universe-and-world.md` §3; `docs/domain/04-world.md` §1–§9, §12, §15–§16; `docs/domain/02-manuscript.md` §14–§15; `docs/domain/03-richtext.md` §5; `docs/13-api.md` §7.3 (rows for 004); `docs/adr/0009-world-entity-base-and-custom-types.md`; `docs/guides/04-testing-and-golden-universe.md` §3.2.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `ux-architect`.
+- **Acceptance:** Golden Bible builds; nested locations with routes; `@Maya` in S2 links her as mentioned, then marked present; renaming Maya updates mention display everywhere; merging "Maya" duplicate into Maya Rao moves links and mentions; custom type "Spell" with a select field validates; tree cycle rejected; family tree shows Old Bansi → Meera.
 
-### 005 · Shared Project Media Library & Entity/Scene Galleries
-- **Goal:** Upload artwork once into a private project Media Library and curate visual galleries across every Character, Environment, Item, Faction, Lore entry, and Scene.
-- **Scope:** `MediaAsset` & `AssetAttachment` models; authenticated drag-drop upload to `/srv/hdd/media/studio-malay-online-classes/<project_id>/` (magic-byte validation, EXIF GPS strip, 25 MB limit); Celery + Pillow task generating `thumb` (400px WebP) and `web` (1600px WebP) while preserving high-res original; private streaming via Django auth + Caddy `X-Accel-Redirect`; tags, focal-point picker (`focal_x`, `focal_y`), Art-Direction/Prompt notes; Media Library browser + per-entity/scene Visual Gallery component (reorder, set primary cover/avatar shown on Corkboard, Binder & Story Bible).
-- **Acceptance:** Uploading a PNG/JPEG creates crisp WebP thumbnails asynchronously, refuses unauthenticated direct access to media files, allows attaching the same image to both a Character and a Scene without file duplication, and displays primary covers in Corkboard & Story Bible.
+### 005 · Story Bible II — Worldbuilding Depth, Looks, Arcs, Glossary, Notes Inbox
+- **Goal:** The depth big fantasy worlds need, plus a place for loose ideas.
+- **Scope:** `Species`, `Culture`, `Language`, `Religion`, `MagicSystem`, `Title` (+ Character species/culture FKs, Location dominant culture); `GlossaryTerm`; `EntityLook` (+ `Character.default_look` FK); `CharacterArc`, `ArcBeat`; `Note` (+ mentions/backlinks, inbox); UI for all; golden builder §3.2 (Slice 005 parts).
+- **Out:** Images on looks/notes (006), lifecycle (007).
+- **Read first:** `docs/04-story-bible-and-galleries.md` §3; `docs/12-universe-and-world.md` §3, §9; `docs/domain/04-world.md` §10–§11, §13–§14; `docs/domain/07-knowledge.md` §1; `docs/13-api.md` §7.3 (rows for 005), §7.6 (notes).
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`.
+- **Acceptance:** Author creates a culture with a language and 3 glossary terms, a magic system with rules, two looks for Maya, an arc for Maya in Book 1 with beats linked to scenes, and a note in the Inbox that mentions Devgarh (shows in Devgarh's backlinks).
 
-### 006 · Timeline Editor (Unified Story-Time, Scene Sync & Swimlanes)
-- **Goal:** Effortless chronological planning fed from Scenes or directly on an interactive visual Swimlane Timeline.
-- **Scope:** `TimelineConfig` (4 modes: Story Days + Time-of-Day presets default, Real Calendar, Custom Era/Calendar, Relative/Simultaneous grouping), `TimelineEvent` (`[start_tick, end_tick]`, `display_time_label`, relative anchors, simultaneous groups), `EventParticipant` (`pov|present|mentioned`, `state_effect`), `EventItem`, `EventPlotline`; 1-click **"Place / Sync on Timeline"** bar inside Scene Editor & Outliner (auto-inherits scene characters, location, items, plotlines); interactive Swimlane Canvas switching between **By Character**, **By Location**, and **By Plotline** with zoom, horizontal drag-reschedule, off-screen event creation, and "Turn Event into Scene"; auto-computed **Character Journey** and **Location History** tabs on Story Bible pages.
-- **Acceptance:** Author syncs 5 scenes to the timeline in < 1 minute without manual math, adds an off-screen event, switches swimlanes across Character/Location/Plotline, drags an event to a new day, and sees Character Journey update automatically.
+### 006 · Media Library & Galleries (images + documents)
+- **Goal:** Upload once, reuse everywhere, privately.
+- **Scope:** `MediaAsset` (images + documents only), processing task, private serving (Caddy `X-Accel-Redirect`, with `ops-gate-engineer`), duplicates by sha256, new-version flow, `AssetAttachment` (all targets), `AssetRegion` editor, `GenerationRecord` (+ `generation.json` sidecar on upload), `MediaCollection`; primary images (entity avatars, work/universe covers, look references); storage meter; galleries on entity/scene/chapter/work/look/note pages; Corkboard/Binder thumbnails; golden §3.7.
+- **Out:** Audio/video/SVG (rejected with codes), map images use (009), comic use (014).
+- **Read first:** `docs/15-media-and-ai-policy.md`; `docs/domain/05-media.md` (all); `docs/04-story-bible-and-galleries.md` §5; `docs/13-api.md` §7.4, §9; `docs/adr/0005`, `docs/adr/0011-media-scope-no-video-ai-off-server.md`; `docs/09-ops.md` §2, §5.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` + `ops-gate-engineer` → `frontend-engineer`; audit `qa-security-reviewer`.
+- **Acceptance:** PNG/JPEG/WebP upload makes thumbnails asynchronously; a video/SVG upload is refused with the right code; unauthenticated or non-member file requests fail; same image attached to Maya and S2 with no duplicate file; re-uploading the same file returns the existing asset; "new version" moves attachments; face region saved; PDF opens inline sandboxed.
 
-### 007 · Continuity Conflict Engine & Inspector
-- **Goal:** Automatic, deterministic detection of character positioning and timeline contradictions with zero false-positive noise.
-- **Scope:** Pure Python `apps/api/timeline/continuity.py` + `ContinuityConflict` model with stable `fingerprint`; all 5 rules: (1) Simultaneous Location Overlap with Location Tree Containment (`City` vs `City > Room` compatible; sibling rooms conflict; `mentioned` ignored), (2) Impossible Travel Gap via Dijkstra over `LocationRoute` (inheriting ancestor routes), (3) Character Lifespan / Death-Exit Conflict, (4) Unique Item Overlap (`is_unique=True`), (5) Manuscript vs Chronology Order Notice (cleared by `is_flashback=True`); automatic re-evaluation on timeline/entity mutation; top-bar conflict counter, inline Scene warning banner, Continuity Inspector drawer with 1-click jump, "Change to Mentioned Only", and "Dismiss as Intentional (with reason)".
-- **Acceptance:** Comprehensive pytest suite proves all 5 conflict types + every safeguard (parent/child containment, mentioned-only, non-unique item, flashback flag, persistent dismissal fingerprint); E2E test places a character in two cities at overlapping times, sees the live conflict banner, fixes one event's time, and sees the conflict resolve automatically.
+### 007 · Timeline I — Calendars, Events, Scene Sync, Lifecycle, Swimlanes
+- **Goal:** Place the story in time effortlessly, from scenes or directly.
+- **Scope:** `TimelineConfig`, `Calendar` (story days, gregorian, custom with eras), `time_math`, `parse-time`/`format-ticks`, relative resolution with cycle detection, `TimelineEvent` (kinds, nesting, periods, memories), participants/items/entities/plotlines, scene sync and managed rows, "turn into scene", lifecycle endpoints, event bounds on relationships, `LoreEntry.period_event`, `AssetAttachment.event`; journey and location history tabs; swimlanes (by character/location/plotline, zoom, drag, time windows) + list view; scene inspector Timeline tab; `create_project` step 3; golden §3.3–§3.4.
+- **Out:** Conflict detection (008), world state/facts/playhead/maps (009).
+- **Read first:** `docs/05-timeline-and-continuity-engine.md` §1–§4; `docs/domain/06-timeline.md` §1–§8, §10, §13; `docs/domain/04-world.md` §12 (event bounds); `docs/13-api.md` §7.5 (rows up to lifecycle); `docs/adr/0004`, `docs/adr/0010-timeline-single-source-of-truth-and-world-state.md`; `docs/guides/04-testing-and-golden-universe.md` §3.3–§3.4.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `story-domain-expert`.
+- **Acceptance:** All golden events created through the API with the exact ticks in the table; calendar formula tests (story days, gregorian, custom era); relative cycle rejected; syncing 5 scenes takes < 1 minute in E2E; changing S2's cast updates its event participants; swimlanes switch views and drag reschedules dependents; Maya's journey lists events in order.
 
-### 008 · Novel & Story Bible Exports + Portable Project ZIP Backup
-- **Goal:** Publisher-ready exports for novels and Story Bibles plus lossless full-project portability.
-- **Scope:** `ExportJob` model + Celery worker tasks + Exports UI; Novel exports: **DOCX** (`python-docx`, clean manuscript typography), **EPUB** (`ebooklib`, chapters + cover + TOC), **PDF** (`WeasyPrint` + Pango/HarfBuzz with Noto Serif/Sans Devanagari fonts), **Markdown**; Story Bible & Timeline export (Markdown + PDF); **Full Project Portable ZIP** (JSON manifest + all media originals) + **Project ZIP Import** to clone/restore an entire project cleanly.
-- **Acceptance:** Exporting an English + Hindi/Devanagari multi-chapter novel produces valid DOCX, EPUB (passes epub structural check), and PDF with intact Devanagari shaping; exporting and re-importing a Project ZIP reproduces all scenes, Story Bible entities, timeline events, and gallery images faithfully.
+### 008 · Continuity Engine & Inspector (rules 1–6)
+- **Goal:** Automatic, deterministic, low-noise contradiction detection.
+- **Scope:** `continuity.py` rules 1–6, `min_travel`, sort key, fingerprints and lifecycle, incremental triggers, full-run job, `ContinuityConflict`, summary/list/dismiss/reopen/quick-fix endpoints, top-bar badge, scene banner, inspector page, conflict glow on swimlanes and outliner; scale seed + budgets.
+- **Read first:** `docs/05-timeline-and-continuity-engine.md` §6–§7; `docs/domain/06-timeline.md` §11–§12 (and §2, §8 for precision and lifecycle); `docs/13-api.md` §7.5 (continuity rows); `docs/guides/04-testing-and-golden-universe.md` §4.1, §5.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `story-domain-expert`.
+- **Acceptance:** Golden universe produces **exactly** the 6 conflicts of §4.1 and none of the safeguard cases; dismissal survives re-runs; the fix-and-resolve E2E passes; scale budgets met.
 
-### 009 · Production Ops & Launch on `home-cloud` (`studio.malayonlineclasses.in`)
-- **Goal:** Go live privately at `https://studio.malayonlineclasses.in` inside the existing `home-cloud` `apps` VM without affecting `malayonlineclasses.in`.
-- **Scope:** `compose.prod.yml` (`studio-prod`), `.env.prod.example`, `Caddyfile.prod`, `scripts/prod/{smoke.sh,restore-check.sh}`; coordinated `home-cloud` changes: host PostgreSQL `studio_db` + `studio_user` (included in `pgBackRest` + nightly `pg_dump` + `restic`), `/srv/hdd/media/studio-malay-online-classes/` virtiofs mount into `apps` VM, `edge.json` ingress for `studio.malayonlineclasses.in` on existing Cloudflare Tunnel `moc-prod`, `hc-apps` / `hc-studio` deploy & rollback commands, `hc-watch` health/alert integration, restore drill proof, and RAM/CPU measurement verifying ≤ 1.5 GiB steady-state and zero impact on `malayonlineclasses.in`. *(Can be scheduled right after Slice 003 or 007 so you can write live immediately!)*
-- **Acceptance:** `https://studio.malayonlineclasses.in` serves over HTTPS with strict CSP and login gate, Google OAuth + 2FA work, `malayonlineclasses.in` stays 100% unaffected across deploy/reboot, and a restore drill proves zero data loss.
+### 009 · World State, Facts Over Time, Scene Context & Maps
+- **Goal:** The timeline becomes the writer's guide: where everyone is, what they wear, carry and are, at any moment.
+- **Scope:** `EntityFact` (+ event-anchored sync), `world_state`, `/world-state/`, `/scenes/{id}/context/` with "changes since previous POV scene", Context tab in the editor, timeline playhead drawer, facts tab on entity pages; `WorldMap`, `MapPin`, `MapArea`, positions and journeys, map page with time slider, `MatterPage.map`; golden §3.8.
+- **Read first:** `docs/12-universe-and-world.md` §4–§5, §8; `docs/domain/06-timeline.md` §9; `docs/domain/04-world.md` §17; `docs/07-ui-and-information-architecture.md` §4.1, §4.4; `docs/13-api.md` §7.3 (maps), §7.5 (facts, world-state); `docs/guides/04-testing-and-golden-universe.md` §4.2.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `ux-architect`.
+- **Acceptance:** Every row of golden §4.2 passes as an API test; the S5 Context tab shows the expected card and changes; dragging the map slider to tick 3420 shows Maya on Devgarh.
 
-### 010 · Collaboration & Multi-Writer Readiness
-- **Goal:** Unlock inviting collaborators (editors, illustrators, beta readers) to specific projects and optionally opening multi-writer sign-ups.
-- **Scope:** Project invitation flow via Brevo SMTP (time-limited token links), Collaborator Management UI (`owner|editor|illustrator|reader` role enforcement — e.g., `illustrator` can upload/tag media & edit comics but cannot delete chapters; `reader` is read-only), inline Scene/Gallery review comments, audit trail of collaborator changes.
-- **Acceptance:** Owner invites an illustrator and an editor to Project A; each sees only Project A with their exact scoped permissions and cannot access Project B.
+### 010 · Knowledge (Secrets, Rule 7) & Story Threads
+- **Goal:** Track who knows what and every promise made to the reader.
+- **Scope:** `Secret`, `SecretSubject`, `KnowledgeEvent` (incl. `tells` auto-learn), `ReaderReveal`, knowledge in world state, knowledge matrix, secrets report (dramatic irony), continuity rule 7; `StoryThread`, `ThreadAnchor`, thread report; Knowledge page; Threads tab in editor; readers never see secrets; golden §3.5.
+- **Read first:** `docs/12-universe-and-world.md` §6–§7; `docs/domain/07-knowledge.md` §2–§7; `docs/domain/06-timeline.md` §9.2 (knowledge row), §11 (rule 7); `docs/13-api.md` §6 (secrets row), §7.6.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `story-domain-expert`.
+- **Acceptance:** Golden totals become 4 errors · 2 warnings · 1 info; the knowledge matrix at tick 5000 shows Aarav "doesn't know" and at 5300 "knows"; the thread report lists "The locked drawer"; a reader member gets 404 on secrets.
 
-### 011 · Comic Creator I — Finalized Prose Beat Extractor & Auto-Page Builder *(Final Phase)*
-- **Goal:** Automatically turn selected finalized novel scenes/passages and associated artwork into structured multi-panel comic pages.
-- **Scope:** `ComicIssue`, `ComicPage`, `ComicPanel`, `PanelOverlay` models; wizard selecting **`Finalized`** scenes or highlighted paragraphs; deterministic Beat Extractor (`comics/extractor.py`) splitting dialogue (with speaker attribution → Character) vs narration (caption boxes) vs SFX; Visual Matcher pairing scene/character/location gallery assets (using `focal_x/focal_y` crop hints & `panel-ready` tags); Smart Page Paginator (`comics/paginator.py`) laying out Western LTR or Manga RTL multi-panel templates (`splash_1`, `duo`, `trio_top_wide`, `grid_2x2`, `five_cinema`, `grid_3x2`) with smart initial bubble coordinates avoiding focal points; Beat Review Sheet.
-- **Acceptance:** Selecting a finalized 1,000-word dialogue + narration scene with linked visuals automatically generates a balanced multi-page comic issue in < 5 seconds with accurate speaker bubbles, caption boxes, and paired artwork.
+### 011 · Exports, Manuscript Import, Offline Project Folder & Hardcopy Pack
+- **Goal:** Get everything out (publisher formats, print pack, offline folder) and back in (DOCX/MD manuscripts, offline edits) safely.
+- **Scope:** Exporters (DOCX, EPUB + epubcheck in gate, PDF book/manuscript, Markdown, Bible PDF/MD, timeline CSV, hardcopy pack); manuscript import with preview; Project Folder export (volumes) and import (browser folder picker, hashing worker, needed-paths upload, analyzer, review screen, apply, report); new universe from folder; Backup page; confirm folder layout DRAFT v0 with the owner at kickoff.
+- **Read first:** `docs/14-offline-project-folder.md` (all); `docs/domain/08-jobs-exports-imports.md` (all); `docs/domain/03-richtext.md` §4, §6; `docs/13-api.md` §7.7, §9; `docs/07-ui-and-information-architecture.md` §4.5; `docs/adr/0012-offline-project-folder.md`.
+- **Agents:** `story-domain-expert` → `ops-gate-engineer` (WeasyPrint/fonts/epubcheck in images) + `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer` (import = hostile input).
+- **Acceptance:** Golden Work 1 + Hindi S9 export to valid DOCX, EPUB (epubcheck clean) and PDF with shaped Devanagari; a DOCX with 3 chapters imports as 3 chapters with correct scene splits; folder export → edit one scene and one character offline → import shows 2 clean changes and applies them; editing the same scene on the server first produces a conflict resolved by "keep both" with no loss; a crafted folder with `../` paths is rejected; folder export → new universe import reproduces counts and the golden continuity results.
 
-### 012 · Comic Creator II — Visual Canvas Editor & High-Res Exports *(Final Phase)*
-- **Goal:** Interactive visual fine-tuning of every comic page and crisp 300 DPI print/digital comic exports (plus pluggable vertical Webtoon strips).
-- **Scope:** Interactive HTML5/SVG Comic Page Canvas Editor: page strip reorder/add/delete, 1-click template swap with art/bubble reflow, drag-drop Media Library image onto panel, pan/zoom crop editor, drag/resize/rotate speech/thought/shout/whisper/caption/SFX bubbles and draggable pointer tails, inline text editing with bundled Latin + Devanagari comic fonts; Celery server-side renderer (`Pillow` + `libraqm0` / `WeasyPrint`) exporting **300 DPI PDF**, **CBZ**, **PNG ZIP**, and pluggable **Vertical Webtoon Strip** PNGs.
-- **Acceptance:** Author edits panel crops and moves speech bubbles with English + Hindi/Devanagari dialogue on the canvas, saves, and downloads crisp PDF, CBZ, PNG, and Webtoon strip exports with properly shaped Devanagari text and zero bubble clipping.
+### 012 · Production Ops & Launch on `home-cloud`
+- **Goal:** Live privately at `https://studio.malayonlineclasses.in` without affecting `malayonlineclasses.in`.
+- **Scope:** `compose.prod.yml` (`studio-prod`), `.env.prod.example`, `Caddyfile.prod`, `scripts/prod/{smoke.sh,restore-check.sh}`; `home-cloud` coordination: `studio_db`/`studio_user`, backups (pgBackRest, `pg_dump`, restic incl. media), media virtiofs mount, `edge.json` ingress on tunnel `moc-prod`, deploy/rollback commands, `hc-watch`, restore drill, RAM measurement (≤ 1.5 GiB). Can run any time after 003 so the owner writes live early.
+- **Read first:** `docs/09-ops.md`; `docs/01-architecture.md` §2, §5; `docs/adr/0002`, `0003`, `0007`, `0011`; `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md`.
+- **Agents:** `ops-gate-engineer` (lead); audit `qa-security-reviewer`.
+- **Acceptance:** HTTPS with strict CSP and login gate; Google OAuth + 2FA work; `malayonlineclasses.in` unaffected across deploy and reboot; restore drill proves no data loss; steady-state RAM ≤ 1.5 GiB measured.
 
-### 013 · Film I — Screenplay Editor, Series Structure & Novel-to-Screenplay Adapter *(Future Phase 3, Deferred)*
-- **Goal:** Write industry-standard feature films or multi-episode web series inside Story Studio — standalone or adapted from finalized Novel scenes — sharing the same Story Bible and Timeline (`docs/11-film-and-screenplay.md`).
-- **Scope:** `Production` (`feature|short|series`), `Season`, `Episode`, `ScriptScene` (`INT./EXT.`, Location autocomplete, Time-of-Day, `CONTINUOUS` flag, `estimated_eighths` 1/8th-page counter & `1 page ≈ 1 min` timer); TipTap Screenplay Editor (Slugline, Action, Character + extensions, Parenthetical, Dialogue, Dual Dialogue, Transition, fast Tab/Enter flow, Unicode + Devanagari support); `screenplay/adapter.py` converting finalized Novel scenes into draft `ScriptScene`s (leaving the Novel immutable); bidirectional Timeline sync; **Fountain (`.fountain`)**, **Final Draft (`.fdx`)**, and **WeasyPrint Screenplay PDF** exports.
-- **Acceptance:** Author creates a standalone 2-episode series OR adapts a finalized Novel chapter into a screenplay, syncs scenes to the Timeline, and exports valid `.fountain`, `.fdx`, and Devanagari-safe Screenplay PDF files.
+### 013 · Collaboration, Roles & Review Comments
+- **Goal:** Invite editors, illustrators and beta readers to one universe with exact permissions, and let them comment.
+- **Scope:** Invitations via Brevo SMTP (time-limited tokens), member management, role enforcement per `docs/13-api.md` §6 (already coded; add invite flows and UI hiding), `authorComment` mark + comment threads on scenes and gallery items, audit trail of collaborator changes.
+- **Read first:** `docs/13-api.md` §6; `docs/domain/01-accounts-projects.md` §3–§5; `docs/domain/03-richtext.md` §1 (`authorComment`); `docs/00-vision.md` (personas).
+- **Agents:** `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`.
+- **Acceptance:** Owner invites an illustrator and an editor to Aryavarta; each sees only that universe with exact rights (matrix tests); reader sees no secrets; comments anchor to text and survive edits around them.
 
-### 014 · Film II — Color-Coded Script Breakdown, Look/State Continuity & Stripboard/Call Sheets *(Future Phase 3, Deferred)*
-- **Goal:** Turn any script into a real pre-production plan with department breakdowns, wardrobe/injury continuity across out-of-order shooting days, Stripboard scheduling, DOOD, and Call Sheets.
-- **Scope:** `BreakdownTag` color-coded tagging (Cast Red, Props Purple, Wardrobe, Makeup/Hair, Extras Yellow, SFX Blue, VFX Green, Stunts Orange, Vehicles, Sound) linked to Story Bible entities; `CharacterLook` presets + `EventParticipant.look_id`/`state_tags` + **Continuity Rule 6 (`state_continuity`)** detecting abrupt look/injury jumps across continuous story scenes; `ShootingDay` & `StripItem` drag-drop **Stripboard** (White/Yellow/Blue/Green strips grouped by Location & Day/Night decoupled from Story Order); auto-generated **Day-out-of-Days (DOOD)** cast grid, **Daily Call Sheet PDF**, and **Out-of-Order Shooting Continuity Sheet**.
-- **Acceptance:** Tagging script elements updates department reports; moving scenes into out-of-order Shooting Days generates accurate DOOD + Call Sheet PDFs; an unexplained costume/injury jump across `CONTINUOUS` scenes triggers Continuity Rule 6 while prose-only projects see zero noise.
+### 014 · Comic I — Adaptation Script & Visual Matching
+- **Goal:** Turn finalized scenes plus their media into an editable comic script with chosen art, automatically.
+- **Scope:** `comic_series` works visible when the comic module is on; `AdaptationScript`, `AdaptationSource`, `ScriptBeat`, `ScriptBeatCharacter`, `ScriptLine`; extractor (English + Hindi verbs, speaker attribution, captions), drift detection, visual matcher (look/time-aware, regions, moods), script table UI, comic script Markdown export; golden fixtures for S2/S3/S9.
+- **Read first:** `docs/06-comic-creator.md`; `docs/domain/09-comics.md` §1–§6; `docs/domain/05-media.md` §7–§8; `docs/domain/06-timeline.md` §9.2 (looks); `docs/13-api.md` §7.8 (script rows); `docs/07-ui-and-information-architecture.md` §4.6; `docs/adr/0013-adaptation-script-and-server-lettering.md`.
+- **Agents:** `story-domain-expert` + `ux-architect` → `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `story-domain-expert`.
+- **Acceptance:** Extracting golden S2 + S3 gives the fixture's expected beats, lines and speakers; Hindi S9 attributes the line to Meera; S2's first beat matches `s2-panel.png` (tier 1) with the reason shown; changing S2's prose shows a drift warning; locked beats survive re-extract.
 
-### 015 · Film III — Shot List, Storyboard, In-Browser Animatic & AI Prompt Package *(Future Phase 3, Deferred)*
-- **Goal:** Plan visual shots and storyboards using the Shared Media Library, preview pacing via a Cloudflare-safe in-browser Animatic, and export structured crew/AI shot packages at ₹0 cost.
-- **Scope:** `ShotCard` (`shot_number`, `shot_size`, `camera_angle`, `camera_movement`, `lens_mm`, `axis_note`, `lighting_note`, `audio_dialogue_cue`, `duration_seconds`, linked `MediaAsset` frame); Visual Storyboard grid + printable **Storyboard PDF**; **In-Browser Timed Storyboard Animatic Player** (100% client-side HTML5 `<canvas>` over existing private WebP frames with burnt-in subtitles, optional local audio file drop or browser Web Speech API preview, and client-side `.webm` download — **zero server video hosting/streaming or ffmpeg**); **Crew / AI Video Prompt Shot-Package Export** (JSON + Markdown per shot combining camera spec, location atmosphere, character look/state, and reference asset names).
-- **Acceptance:** Author builds a 6-shot storyboard from Shared Media Library frames, plays the timed Animatic in-browser with subtitles + local audio/TTS preview, downloads a clean `.webm` locally without any server video traffic, and exports both Storyboard PDF and JSON/Markdown Shot Package.
+### 015 · Comic II — Auto Layout, Lettering & Canvas Editor
+- **Goal:** Pages that lay themselves out, with balloons placed and lettered, then polished by hand.
+- **Scope:** `ComicIssue`, `ComicPage`, `ComicPanel`, `PanelOverlay`; templates; DP paginator; crops from shot size + regions; lettering `fit` + fonts (server + web copies); balloon placement and tails; locks; canvas editor (page strip, template switch, drag art, crop, split/merge, balloons, text edit, locks).
+- **Read first:** `docs/06-comic-creator.md` §2; `docs/domain/09-comics.md` §7–§11; `docs/13-api.md` §7.8 (issue/page/panel/overlay rows); `docs/guides/03-frontend-playbook.md` §7.
+- **Agents:** `story-domain-expert` + `ux-architect` → `ops-gate-engineer` (fonts, raqm) + `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `story-domain-expert`.
+- **Acceptance:** A 1,000-word finalized scene with linked art lays out in < 5 s deterministically (same input → identical JSON); a reveal beat lands first on an even page; balloons avoid the marked face region and tails point at it; Hindi balloon text fits with shaped conjuncts; locked page survives re-layout.
+
+### 016 · Comic III — Comic Exports & Webtoon
+- **Goal:** Print- and screen-ready comics.
+- **Scope:** Pillow renderer (shapes, text from `fitted`), PNG ZIP, CBZ + ComicInfo.xml, PDF via `img2pdf` (bleed option), Webtoon strips; reference-only block; golden visual regression images.
+- **Read first:** `docs/domain/09-comics.md` §12; `docs/domain/05-media.md` §3 (`source_kind`); `docs/13-api.md` §7.8 (export row).
+- **Agents:** `ops-gate-engineer` + `backend-engineer` → `frontend-engineer`; audit `qa-security-reviewer`, `story-domain-expert`.
+- **Acceptance:** Export of the golden issue produces 300 DPI PDF/CBZ/PNG/Webtoon matching golden images within tolerance; Devanagari balloons render identically to the canvas lines; a panel with reference-only art blocks export with a clear list.
+
+### 017–019 · Film I–III *(deferred)*
+Screenplay editor and adapter; breakdown, look/state continuity sheets, stripboard, DOOD, call sheets; storyboard, image-only in-browser animatic, prompt package. **Read first when un-deferred:** `docs/11-film-and-screenplay.md`, `docs/domain/10-film-reserved.md` §1. Advisors: `film-domain-expert`.
+
+### 020 · AI Node on a Second PC *(deferred — needs owner approval and a capable second PC)*
+Job packages for local AI tools on another PC (manual first; automatic pull worker only on a trusted PC). **Read first:** `docs/15-media-and-ai-policy.md` §2–§4, `docs/domain/10-film-reserved.md` §2, `docs/adr/0011-media-scope-no-video-ai-off-server.md`.
+
+### 021 · Video & Audio Media *(blocked)*
+Only after the owner has a static IP and the site is served without Cloudflare Tunnel. **Read first:** `docs/domain/10-film-reserved.md` §3.

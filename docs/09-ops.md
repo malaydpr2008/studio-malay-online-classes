@@ -14,7 +14,7 @@ Per the owner's decision (2026-11-20), `studio.malayonlineclasses.in` shares the
 | Public Hostname | `malayonlineclasses.in` → `moc-caddy:80` | `studio.malayonlineclasses.in` → `studio-caddy:80` | Routed over a tiny shared edge Docker network (`hc-edge-net`) attached to the existing `cloudflared` tunnel (`moc-prod`) |
 
 ### Cloudflare Tunnel & DNS Update (`home-cloud/infra/edge/edge.json`)
-When Slice 009 goes live, `home-cloud` adds:
+When Slice 012 goes live, `home-cloud` adds:
 1. Tunnel ingress rule: `{"hostname": "studio.malayonlineclasses.in", "service": "http://studio-caddy:80"}` (before the final `http_status:404` catch-all).
 2. Proxied CNAME DNS record: `studio.malayonlineclasses.in` → `@tunnel`.
 3. Cloudflare cache rule: bypass `/api/*`, `/_allauth/*`, and `/internal-media/*` on `studio.malayonlineclasses.in`; cache only `/_next/static/*`.
@@ -24,7 +24,8 @@ Because `studio_db` runs on the host's native PostgreSQL 17 and artwork lives on
 - **Database:** Automatically included in **`pgBackRest`** continuous WAL archiving (point-in-time recovery to the minute!) AND added to the nightly `pg_dump` manifest + encrypted `restic` archive (7 daily / 4 weekly / 6 monthly).
 - **Media & Artwork:** `/srv/hdd/media/studio-malay-online-classes/` added to the nightly encrypted `restic` backup job.
 - **Monthly Restore Drill:** `studio-malay-online-classes` supplies `scripts/prod/restore-check.sh` to verify restored row counts (`projects`, `scenes`, `characters`, `timeline_events`, `media_assets`) into `studio_restore_test`.
-- **In-App Portability:** Users can also trigger a Full Project Portable ZIP (JSON + originals) anytime from `/projects/[slug]/exports`.
+- **In-App Portability (Slice 011):** the owner can export the two-way **Offline Project Folder** and a printable **hardcopy pack** anytime from `/projects/[slug]/backup` (`docs/14-offline-project-folder.md`). This is an extra, human-readable copy; the server backups above remain the real disaster recovery.
+- **Media size watch:** the media folder grows with artwork; Slice 006 adds a per-universe storage meter, and the restic job's size is reviewed monthly with the restore drill.
 
 ## 3. Local Development & Zero-Minute Local CI on This PC
 The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv` installed directly on the host OS. Therefore:
@@ -49,12 +50,14 @@ The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv
 - **PR branches are not tested here (`home-cloud` D20, 2026-11-21):** `.github/workflows/ci.yml` runs the same `just gate` on the first PC's self-hosted runner `dev-pc` (no billed minutes). `hc-gate` tests only new `main` commits, and only its result decides a deploy (the first PC is untrusted, D16/D17).
 
 ## 4. Monitoring & Alerts (`hc-watch`)
-Once Slice 009 launches, `home-cloud/infra/watch/` adds lightweight health checks for `https://studio.malayonlineclasses.in/healthz` and `/api/v1/health/`, sending Telegram alerts on sustained outage alongside `malayonlineclasses.in`.
+Once Slice 012 launches, `home-cloud/infra/watch/` adds lightweight health checks for `https://studio.malayonlineclasses.in/healthz` and `/api/v1/health/`, sending Telegram alerts on sustained outage alongside `malayonlineclasses.in`.
 
 ## 5. Security & Cloudflare Tunnel Compliance Checklist (Every Production Deploy)
 - `DJANGO_SETTINGS_MODULE=config.settings.prod` refuses `DEBUG=True`, weak `SECRET_KEY`, missing `DATABASE_URL` SSL, or test email hosts.
 - `ALLOW_SIGNUPS=false` by default until the owner deliberately enables multi-writer registration.
 - Strict CSP in `Caddyfile.prod` (no `unsafe-eval`, scoped image/font origins).
 - All media served strictly behind Django auth + Caddy `X-Accel-Redirect`.
-- **No Video Hosting / Tunnel Compliance (`home-cloud` C13):** Even when Phase 3 Film (`013`–`015`) is added, Story Studio NEVER hosts or streams video files over Cloudflare Tunnel and adds NO server `ffmpeg` transcoding worker. The Timed Storyboard Animatic runs 100% client-side in the browser over existing private WebP images (preserving both Cloudflare Terms compliance and the ≤ 1.5 GiB steady-state RAM ceiling).
+- **No video or audio (`home-cloud` C13, ADR-0011):** Story Studio stores only images and documents. Video/audio uploads are refused until the owner has a static IP and serves the site without Cloudflare Tunnel (Slice 021). No `ffmpeg` worker on this server. The future storyboard animatic runs in the browser over images only.
+- **No AI on this server (ADR-0011):** no model weights, no GPU/CPU inference containers in `studio-prod` or the dev VM. AI work only on a second PC (Slice 020).
+- **Upload limits fit the tunnel:** Caddy `request_body max_size 50MB`; folder import uploads changed files in ≤ 50 MB batches (Cloudflare allows 100 MB per request).
 - Zero secrets committed to git; `.env.prod.example` documents every required variable without values.

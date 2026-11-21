@@ -1,6 +1,8 @@
 # 11 · Film, Screenplay, Pre-Production & Storyboard Studio (Future Phase 3)
 
-> **Roadmap Timing:** Deferred **Phase 3 (Slices `013`, `014`, `015`)**, implemented after Novel Writing, Story Bible + Galleries, Timeline + Continuity Engine, Exports, and Comic Creator are complete (ADR-0007). Designing it completely upfront guarantees zero schema rework, zero Cloudflare Tunnel Terms violations, and zero steady-state server RAM increase.
+> **Roadmap timing:** deferred **Film slices `017`, `018`, `019`** (after the novel phase 000–013 and comics 014–016). AI filmmaking is Slice `020` (AI node on a second PC); video/audio media is Slice `021` (blocked until a static IP without Cloudflare).
+>
+> **⚠ Read `docs/domain/10-film-reserved.md` first.** It maps this vision onto the current data model and **overrides** names below: a "Production" is a `Work` of kind `film`/`tv_series`; `CharacterLook` is now `EntityLook`; storyboards reuse the comic `AdaptationScript`/`ScriptBeat`; film timelines differing from the book use `TimelineBranch`. This page describes the product vision; its field lists are not build instructions.
 
 ## 1. Vision & Shared Universe Integration
 Every Film or Web-Series lives inside a **Story Studio `Project` (Universe)** — either as a **standalone Film/Series project** (`enabled_modules: ["film"]`) OR alongside a **Novel & Comic** (`enabled_modules: ["novel", "comic", "film"]`) sharing the exact same Story Bible, Shared Media Library, and Continuity Engine!
@@ -26,7 +28,7 @@ A Project can contain one or more **Productions**:
 
 ---
 
-## 3. Industry-Standard Screenplay Editor (Slice `013`)
+## 3. Industry-Standard Screenplay Editor (Slice `017`)
 Built on a dedicated **TipTap Screenplay Mode** inside the same 3-pane Studio Shell:
 - **Standard Screenplay Blocks (fast Tab / Enter keyboard cycle):**
   1. **Scene Heading / Slugline** (`INT. OLD OBSERVATORY - NIGHT` or `EXT. PORT SAMUDRA - CONTINUOUS`) — autocompletes directly from Story Bible **Locations** and sets `int_ext` (`INT|EXT|INT/EXT`) + `time_of_day` (`DAY|NIGHT|DAWN|DUSK|CONTINUOUS|LATER`).
@@ -49,7 +51,7 @@ Built on a dedicated **TipTap Screenplay Mode** inside the same 3-pane Studio Sh
 
 ---
 
-## 4. Color-Coded Script Breakdown & Film Continuity (Slice `014`)
+## 4. Color-Coded Script Breakdown & Film Continuity (Slice `018`)
 
 ### Industry Color-Coded Breakdown Tags (`BreakdownTag`)
 Highlight any phrase inside a `ScriptScene` (or attach directly in the right Breakdown Inspector) using standard film department color codes — auto-linking to Story Bible entities wherever they exist:
@@ -77,7 +79,7 @@ Movies and series are almost **never** filmed in story order (e.g., Scene 42 and
 
 ---
 
-## 5. Stripboard Scheduling, DOOD & Call Sheets (Slice `014`)
+## 5. Stripboard Scheduling, DOOD & Call Sheets (Slice `018`)
 - **Color-Coded Stripboard:** Every `ScriptScene` appears as a draggable production strip colored by industry convention:
   - White = `INT. DAY` · Yellow = `EXT. DAY` · Blue = `INT. NIGHT` · Green = `EXT. NIGHT`
 - **Smart Grouping (Shooting Order ≠ Story Order):** Group and reorder strips by **Location** and **Day/Night** into numbered **`ShootingDay`** banners showing live rolled-up `1/8th-page` totals per day (e.g., warning when a shoot day exceeds 5–6 pages!).
@@ -87,7 +89,7 @@ Movies and series are almost **never** filmed in story order (e.g., Scene 42 and
 
 ---
 
-## 6. Shot List, Visual Storyboard, In-Browser Animatic & AI Prompt Package (Slice `015`)
+## 6. Shot List, Visual Storyboard, In-Browser Animatic & AI Prompt Package (Slice `019`)
 
 ### Shot List & Visual Storyboard (`ShotCard`)
 Inside every `ScriptScene`, break the action into ordered visual shots (`1A`, `1B`, `2A`, …):

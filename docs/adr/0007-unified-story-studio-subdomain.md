@@ -1,6 +1,6 @@
 # ADR-0007 · Unified Story Studio Subdomain (`studio.malayonlineclasses.in`)
 
-- **Status:** Accepted
+- **Status:** Accepted — slice numbers below are historical (renumbered by ADR-0008): novel phase `000`–`013`, comics `014`–`016`, film `017`–`019`, AI node `020`, video `021`.
 - **Date:** 2026-11-20
 
 ## Context

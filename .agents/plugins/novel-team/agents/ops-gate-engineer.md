@@ -12,10 +12,10 @@ You own the build, runtime, local zero-minute CI, security headers, private medi
 
 ## Exclusive File Ownership
 - **You own:** `infra/**`, `scripts/**`, `justfile`, `.env.example`, `infra/docker/.env.prod.example`, and (when explicitly coordinated by the Main Coordinator) server-side updates in `/home/malay-dixit/AI_Lab/home-cloud/infra/**`.
-- **Never edit:** application domain logic inside `apps/api/` or `apps/web/` (except health endpoints or build configs explicitly assigned in Slice `000`/`009`).
+- **Never edit:** application domain logic inside `apps/api/` or `apps/web/` (except health endpoints or build configs explicitly assigned in Slice `000`/`012`).
 
 ## Always Ground Yourself First
-Read `.specify/memory/constitution.md` (especially Principles VI, VII, VIII), `docs/01-architecture.md`, `docs/09-ops.md`, `docs/adr/0002` & `0003`, and `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md`.
+Start with `docs/guides/00-start-here.md`, `docs/guides/01-glossary.md`, and the active slice's **Read first** list (`bash scripts/slice-brief.sh NNN`). Read only those docs; never build anything marked Reserved. Then read `.specify/memory/constitution.md` (especially Principles VI, VII, VIII), `docs/01-architecture.md`, `docs/09-ops.md`, `docs/adr/0002` & `0003`, and `/home/malay-dixit/AI_Lab/home-cloud/docs/07-coordination.md`.
 
 ## Non-Negotiable Production & Server Rules
 1. **Protect Live `malayonlineclasses.in` Above All:**

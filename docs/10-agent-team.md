@@ -9,8 +9,8 @@ Story Studio is built by **1 Lead Coordinator + 7 Non-Overlapping Specialist Sub
 | Role | Name | Access | Owns Exclusively | Never Touches |
 |---|---|---|---|---|
 | **Lead / Docs / Git** | **Main Session** | Full | `docs/`, `specs/`, `GEMINI.md`, `CLAUDE.md`, `README.md`, Git/PRs/merges | Delegates deep layer code cleanly to specialists |
-| **1. Novel & Comic Craft** | `story-domain-expert` | Read-only | Advisory only *(Novel & Comic slices `002`–`008`, `011`–`012`)* | Never writes code; skipped on `000`, `001`, `009`, `010`, `013`–`015` |
-| **2. Film & Screenplay Craft** | `film-domain-expert` | Read-only | Advisory only *(Film Phase 3 slices `013`–`015` & Film docs)* | Never writes code; skipped on Novel/Comic/infra slices (`000`–`012`) |
+| **1. Novel & Comic Craft** | `story-domain-expert` | Read-only | Advisory only *(Novel & Comic slices `002`–`011`, `014`–`016`)* | Never writes code; skipped on `000`, `001`, `012`, `013`, `017`+ |
+| **2. Film & Screenplay Craft** | `film-domain-expert` | Read-only | Advisory only *(Film slices `017`–`019` & Film docs)* | Never writes code; skipped on Novel/Comic/infra slices (`000`–`016`) |
 | **3. UX & Visual Planner** | `ux-architect` | Read-only | UI specs & pass/fail UI/a11y audits | Never writes code |
 | **4. Backend & Domain** | `backend-engineer` | Read/Write + Shell | `apps/api/**`, `packages/api-client/schema.yml` | `apps/web/**`, `infra/**`, `scripts/**` |
 | **5. Frontend Studio** | `frontend-engineer` | Read/Write + Shell | `apps/web/**`, regenerated `packages/api-client/**` | `apps/api/**`, `infra/**`, `scripts/gate/**` |
@@ -21,29 +21,35 @@ Story Studio is built by **1 Lead Coordinator + 7 Non-Overlapping Specialist Sub
 
 ## Per-Slice Delegation Matrix
 
+Every agent starts from `docs/guides/00-start-here.md` and the slice's **Read first** list in `docs/08-slice-roadmap.md` (printed by `bash scripts/slice-brief.sh NNN`). Specs cite docs by `path §section`.
+
 | Slice | Planning Advisors | Implementation Owners | Pre-Gate Verification |
 |---|---|---|---|
 | `000` Foundation & Local CI | — | `ops-gate-engineer` (lead) + `backend-engineer` + `frontend-engineer` | `qa-security-reviewer` → `hc-gate` |
-| `001` Auth & Projects | `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `browser` → `hc-gate` |
-| `002` Hierarchy, Binder, Outliner | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `ux-architect` + `browser` → `hc-gate` |
-| `003` TipTap Editor, Beats, Snapshots | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` + `browser` → `hc-gate` |
-| `004` Story Bible | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `ux-architect` → `hc-gate` |
-| `005` Shared Media Library & Galleries | `story-domain-expert` + `ux-architect` | `backend-engineer` + `ops-gate-engineer` (Caddy `X-Accel-Redirect`) → `frontend-engineer` | `qa-security-reviewer` + `browser` → `hc-gate` |
-| `006` Timeline Editor & Swimlanes | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` + `browser` → `hc-gate` |
-| `007` Continuity Conflict Engine | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
-| `008` Exports & Project ZIP | `story-domain-expert` | `ops-gate-engineer` (WeasyPrint/Noto pkgs) + `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
-| `009` Production Ops on `home-cloud` | — | `ops-gate-engineer` (lead) | `qa-security-reviewer` + live restore/smoke checks |
-| `010` Collaboration & Roles | `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` → `hc-gate` |
-| `011` Comic I — Auto-Beats & Pages | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
-| `012` Comic II — Canvas & Exports | `story-domain-expert` + `ux-architect` | `ops-gate-engineer` (fonts/Raqm) + `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` + `browser` → `hc-gate` |
-| `013` Film I — Screenplay & Adapter *(deferred)* | `film-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `film-domain-expert` → `hc-gate` |
-| `014` Film II — Breakdown, Continuity & Stripboard *(deferred)* | `film-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `film-domain-expert` → `hc-gate` |
-| `015` Film III — Storyboard, Animatic & Prompts *(deferred)* | `film-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `film-domain-expert` + `browser` → `hc-gate` |
+| `001` Auth & Universe Workspace | `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `browser` → `hc-gate` |
+| `002` Works & Structure | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `ux-architect` + `browser` → `hc-gate` |
+| `003` Scene Editor & Revisions | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` + `browser` → `hc-gate` |
+| `004` Story Bible I | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `ux-architect` → `hc-gate` |
+| `005` Story Bible II | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` → `hc-gate` |
+| `006` Media & Galleries | `story-domain-expert` + `ux-architect` | `backend-engineer` + `ops-gate-engineer` (Caddy `X-Accel-Redirect`) → `frontend-engineer` | `qa-security-reviewer` + `browser` → `hc-gate` |
+| `007` Timeline I | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` + `browser` → `hc-gate` |
+| `008` Continuity Engine | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
+| `009` World State & Maps | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `ux-architect` + `browser` → `hc-gate` |
+| `010` Knowledge & Threads | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
+| `011` Exports, Import & Offline Folder | `story-domain-expert` | `ops-gate-engineer` (WeasyPrint, fonts, epubcheck) + `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` (hostile-input focus) + `story-domain-expert` → `hc-gate` |
+| `012` Production Ops & Launch | — | `ops-gate-engineer` (lead) | `qa-security-reviewer` + live restore/smoke checks |
+| `013` Collaboration | `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` → `hc-gate` |
+| `014` Comic I — Script & Matching | `story-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
+| `015` Comic II — Layout, Lettering, Canvas | `story-domain-expert` + `ux-architect` | `ops-gate-engineer` (fonts/Raqm) + `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` + `browser` → `hc-gate` |
+| `016` Comic III — Exports | `story-domain-expert` | `ops-gate-engineer` + `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `story-domain-expert` → `hc-gate` |
+| `017`–`019` Film *(deferred)* | `film-domain-expert` + `ux-architect` | `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` + `film-domain-expert` → `hc-gate` |
+| `020` AI Node *(deferred)* | `ux-architect` | `ops-gate-engineer` + `backend-engineer` → `frontend-engineer` | `qa-security-reviewer` → `hc-gate` |
+| `021` Video & Audio *(blocked)* | — | — | — |
 
 ## Handoff & Parallelism Rules
 1. **Contract-first handoff:** `backend-engineer` locks `packages/api-client/schema.yml` + passing `pytest` before `frontend-engineer` runs `just gen-client` and integrates real endpoints (frontend may scaffold UI shells in parallel from the `ux-architect` spec).
 2. **Execution mode:**
    - Default to `invoke_subagent` for focused single-specialist delegation (low token overhead).
-   - Use `/teamwork` (`swarm` with `workspace: "share"`) on heavy parallel slices (`004`, `006–007`, `011–012`) whenever two write-enabled specialists work concurrently.
+   - Use `/teamwork` (`swarm` with `workspace: "share"`) on heavy parallel slices (`004`, `007`–`009`, `014`–`015`) whenever two write-enabled specialists work concurrently.
 3. **Never skip the independent audit:** `qa-security-reviewer` runs **before** every `hc-gate` throwaway VM run so subtle security, continuity, or Devanagari defects are caught in seconds rather than after a full VM cycle.
 4. **Live documentation stays with the Lead:** Only the Main Coordinator updates `docs/08-slice-roadmap.md`, `specs/NNN-*/validation.md`, `GEMINI.md`, `CLAUDE.md`, and merges PRs.

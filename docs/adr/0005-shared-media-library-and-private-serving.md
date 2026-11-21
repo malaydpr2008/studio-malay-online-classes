@@ -1,6 +1,6 @@
 # ADR-0005 · Shared Project Media Library & Auth-Gated Private Serving
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by ADR-0011 (media kinds, no SVG, versions, regions, generation records; current tables: `docs/domain/05-media.md`).
 - **Date:** 2026-11-20
 
 ## Context

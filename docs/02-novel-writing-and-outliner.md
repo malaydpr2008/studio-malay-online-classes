@@ -1,73 +1,49 @@
-# 02 · Novel Structure, Outliner & Writing Studio
+# 02 · Novel Writing: Works, Structure, Outliner & Scene Editor
 
-## Hierarchy: Single Book with Zero Friction, Series When You Grow
-Every workspace inside Story Studio is a **Project** (representing a standalone novel or a shared multi-book Universe/Series):
+> Product behaviour. Exact fields: `docs/domain/02-manuscript.md`. Rich text format and word count: `docs/domain/03-richtext.md`. Endpoints: `docs/13-api.md` §7.2. Screens: `docs/07-ui-and-information-architecture.md`.
+> Slices: 002 (works & structure), 003 (editor, snapshots, drafts, search, offline buffer).
 
-```text
-Project (Universe / Series)
-├── Story Bible (shared across all books in the project)
-├── Project Media Library (shared across all books & comics)
-├── Master Timeline (shared across all books, filterable per book)
-├── Comic Issues (Final Phase — built from finalized scenes)
-└── Books (1 book auto-created on project creation; add Book 2, 3… anytime)
-    └── Parts / Acts (optional grouping — e.g. Act I, Act II, Act III)
-        └── Chapters (ordered, numbered or custom-titled, optional synopsis)
-            └── Scenes (the atomic unit of writing, outlining, timeline sync, and comics)
-```
+## 1. Structure: zero friction for one book, room for a whole universe
+- A new universe opens straight into **Book 1 → Chapter 1 → Scene 1**. Series, Parts, front matter, more works: all optional, added when needed.
+- Work kinds: novel, novella, short story, anthology (comic series later). See `docs/12-universe-and-world.md` §2.
+- Chapters have a kind: chapter (numbered automatically), prologue, epilogue, interlude, appendix (not numbered).
+- **Front/back matter pages** (title page, dedication, epigraph, foreword, maps, acknowledgments, author's note, glossary, appendices, about the author) are part of each work and go into exports.
 
-**Zero-friction single-book rule:** When you create a new novel project, Book 1 and Chapter 1 / Scene 1 are ready immediately, and the Book switcher stays compact until you explicitly add a second book. Parts/Acts are strictly optional — a Book can hold Chapters directly or group them under Parts.
+## 2. The Scene (the unit of everything)
+A scene is the unit of writing, outlining, timeline placement and comic adaptation. Beyond its prose it knows:
+- **Workflow status:** idea → outline → first draft → revised → finalized (comics use finalized scenes by default).
+- **POV character, POV mode (first, third limited, …), tense** — inherited from the work unless set.
+- **Primary location**; **cast & tags** (present vs mentioned characters, items, factions, lore…).
+- **Craft fields** (all optional): goal, conflict, outcome (yes / no / yes-but / no-and), value shift (−2…+2 + label like "hope → despair"), tension (1–5). They feed the **pacing graph** in the Outliner.
+- **Beats** checklist, **plotlines**, **flashback** flag, **private author notes** (never exported), **target word count**.
+- **Timeline** placement (Slice 007), **gallery** (Slice 006), **threads** anchors (Slice 010).
 
-## Scene Anatomy (Everything One Scene Knows)
-A **Scene** is the bridge between prose writing, outlining, the Story Bible, the Timeline, and the Comic Creator:
+## 3. Four synced views of a work
+1. **Binder** (left): Works → Parts → Chapters → Scenes and matter pages. Drag-and-drop anywhere allowed by the work kind; status dot, word counts rolled up; quick add; split / merge / duplicate scene; trash.
+2. **Outliner** (table): one row per scene with inline-editable synopsis, status, POV, location, plotlines, timeline slot (+ conflict dot), words vs target, tension, value shift. Filters: status, POV, location, plotline, "no timeline slot", "has conflict". Extra views:
+   - **Plotline Matrix:** chapters × plotlines, to spot a subplot vanishing for 8 chapters.
+   - **Pacing graph:** tension and value shift per scene across the work.
+   - **Structure guide:** pick a template (Three-Act, Hero's Journey, Save the Cat, Seven-Point, Kishōtenketsu); each beat shows where it *should* fall (% of target words) and where it *is* (linked scene).
+3. **Corkboard:** index cards (cover image, title, synopsis, status stripe, POV avatar, location chip, timeline badge, words); drag to reorder.
+4. **Scene Editor** (writing mode, §4).
+Any change in one view shows in the others immediately (TanStack Query cache updates + server returns changed fragments).
 
-| Field | Purpose |
-|---|---|
-| `title` & `synopsis` | Short scene label and 1–3 sentence summary shown in Outliner & Corkboard |
-| `status` | Workflow stage: `idea` → `outline` → `first_draft` → `revised` → `finalized` (Comic Creator pulls from `finalized` scenes!) |
-| `content_json` + `content_text` | Structured TipTap ProseMirror JSON (source of truth) + indexed plain text for search & word counts |
-| `word_count` & `target_word_count` | Auto-computed Unicode-aware word count (accurate for English & Devanagari!) + optional target |
-| `pov_character` | Optional Point-of-View Character from the Story Bible |
-| `primary_location` | Primary Environment/Location from the Story Bible |
-| `linked_entities` | Characters (Present vs Mentioned), secondary Locations, Items, Factions, Lore, and Plotlines tagged on this scene |
-| `beats` | Ordered list of scene beats / outline bullet points (`text`, `done`, optional beat type: `action` / `dialogue` / `reveal`) |
-| `timeline_events` | Linked Timeline Event(s) — one-click **"Place on Timeline"** creates or updates the scene's timeline event automatically |
-| `gallery` | Attached images from the Project Media Library (mood art, storyboard sketches, panel-ready visuals) with optional primary cover |
-| `is_flashback` | Explicit flag when a scene intentionally occurs earlier in story time than surrounding chapters (silences false chronological order notices) |
-| `author_notes` | Private margin/scratchpad notes never included in exports |
+## 4. Scene Editor
+- TipTap editor, calm book typography, Light / Sepia / Dark, fonts incl. Noto Serif Devanagari, adjustable size/line height/width, Focus mode, typewriter scrolling.
+- Formatting for fiction: emphasis, small caps, block quotes (letters, epigraphs), **verse** blocks (poems, songs), in-scene headings, scene breaks, footnotes, language marking (a Hindi phrase inside English prose), optional **dialogue speaker tags**.
+- **Mentions:** `@` characters, `#` locations, `!` items (and `@` finds any kind). A new mention adds the entity to the scene's cast as *mentioned*; the inspector nudges: "3 characters mentioned — who is actually present?"
+- **Right inspector tabs:** Details (status, POV, location, craft fields, plotlines) · **Context** (world state at this scene's moment, Slice 009) · Cast & Tags · Beats · Timeline (place/sync, Slice 007) · Threads (Slice 010) · Gallery (Slice 006) · Snapshots.
+- **Autosave:** 1.5 s after typing stops (max every 10 s) with a revision check; conflicts show side-by-side choices; nothing is ever silently overwritten.
+- **Offline buffer:** every unsaved change is also kept in the browser (IndexedDB) until the server confirms. If the network drops, a banner says "Offline — your text is safe in this browser" and retries; on reload the buffer is offered back.
 
-## Four Synchronized Studio Views
-Every book can be worked on through four seamlessly synced views (changes in one update all others instantly):
+## 5. Revision tools
+- **Snapshots** per scene: manual named ones + automatic ones (every 30 minutes of editing, before restore/split/merge/import/bulk replace, when status becomes revised/finalized). Diff view, restore (current text snapshotted first).
+- **Drafts (whole book):** "Freeze Draft 2" snapshots every scene at once; compare Draft 1 vs Draft 2 vs now, scene by scene.
+- **Search & replace** across scenes, Bible, notes, events: whole word / case / regex, preview every match, replace selected ones as a background job (each touched scene snapshotted first).
+- **Goals & log:** work target, deadline, daily target, daily words written, streak calendar.
+- **Trash:** 30 days, restore anytime, owner can purge.
 
-### 1. Binder Tree (Persistent Left Sidebar)
-- Collapsible hierarchy of `Books → Parts → Chapters → Scenes`, plus quick top-level sections for **Story Bible**, **Timeline**, **Media Library**, **Continuity**, **Exports**, and **Comics**.
-- Drag-and-drop reordering of scenes within or across chapters/parts (using fractional/gap-indexed `sort_order` so moving 1 scene never rewrites the whole book).
-- Visual status dot per scene + live rolled-up word counts per Chapter, Part, and Book.
-- Quick "+" creation at any level, duplicate scene, split scene at cursor, merge consecutive scenes, and Soft Trash with restore.
-
-### 2. Outliner Table (Bird's-Eye Structural Planner)
-- Structured spreadsheet-like outline across an entire Book, Part, or Plotline filter:
-  - Columns: Order / Title · Synopsis (inline editable) · Status badge · POV Character · Primary Location · Plotline tags · Timeline Slot (with conflict indicator!) · Word Count / Target progress bar · Visual count.
-- **Filter & Group:** Filter by Status, POV Character, Location, Plotline, or "Missing Timeline Slot" / "Has Continuity Conflict".
-- **Plotline Matrix View (Outline Grid):** Optional grid with Chapters/Acts as rows and Plotlines (Main Plot, Romance, Mystery, Character Arcs) as columns — letting you immediately see pacing gaps where a subplot disappears for 8 chapters!
-
-### 3. Corkboard (Visual Index Cards)
-- Card grid of chapters or scenes inside a selected Book/Part/Chapter.
-- Each card displays: Scene cover thumbnail (if attached), Title, Synopsis, Status color stripe, POV avatar, Location chip, Timeline badge, and word count.
-- Drag-and-drop cards to rearrange pacing visually — great for plotting acts and spotting visual rhythm before drafting.
-
-### 4. Distraction-Free Scene Editor (Writing Mode)
-- Built on **TipTap / ProseMirror** with a calm, editorial typography layout (configurable font family including crisp Noto Serif / Noto Sans Devanagari, font size, line height, page width, and Light / Dark / Warm Sepia themes).
-- **Formatting tailored for novels:** Headings, bold/italic/underline/strikethrough, blockquotes (letters, poems, epigraphs), scene-break dividers (`* * *`), footnotes/author comments, and **optional Dialogue / Speaker Tagging** (lightweight inline mark so dialogue lines can optionally attribute a Character — helpful for voice consistency and supercharges the Comic Creator later without changing how the prose reads!).
-- **Inline Entity Mentions (`@Character`, `#Location`, `!Item`):** Typing `@` pops up Story Bible characters to quick-link and auto-register them on the scene's participant list (hovering or clicking opens their card + gallery in the right inspector!).
-- **Split Reference Pane / Inspector (Right Sidebar, collapsible):**
-  - **Scene Details:** Status, POV, Location, Plotlines, Beats checklist (tick beats off as you write!), and **1-click "Place / Sync on Timeline"** bar showing live continuity status for this scene.
-  - **Context Bible:** Instant cards + image thumbnails of every Character, Environment, and Item present in this scene — no tab-switching mid-paragraph!
-  - **Scene Gallery:** Attach or browse visuals for this scene right beside the text.
-  - **Snapshots:** One-click "Take Snapshot" + side-by-side text diff & restore against any previous revision.
-- **Focus / Typewriter Mode:** Hides both sidebars, centers active paragraph, shows subtle live word count & session goal bar.
-
-## Writing Productivity & Revision Tools
-- **Word-Count Goals & Writing Log:** Book target (e.g., 80,000 words), optional deadline, daily writing target, automatic daily word-count delta log, and visual streak calendar.
-- **Project-Wide Search & Replace:** Full-text PostgreSQL search (`tsvector` + Unicode-safe `ILIKE`/trigram) across Scenes and Story Bible with regex/case/whole-word options and safe previewed bulk replace (e.g., renaming a character or city everywhere in a 100k-word novel).
-- **Revision Snapshots:** Manual named snapshots + automatic periodic safety snapshots; diff view highlights additions/deletions cleanly; restore creates a fresh snapshot of current text first so nothing is ever lost.
-- **Soft-Delete Trash:** Deleted scenes, chapters, or Story Bible items move to Project Trash for 30 days (or manual permanent purge).
+## 6. Bringing existing writing in, and getting it out
+- **Import a manuscript** (Slice 011): DOCX, Markdown or TXT → preview of detected chapters and scenes (by headings or "Chapter N" pattern, scenes by `***`/`#` markers) → adjust → create.
+- **Exports** (Slice 011): DOCX (standard manuscript format), EPUB, PDF (book or manuscript layout), Markdown, Story Bible, timeline CSV, hardcopy pack.
+- **Offline Project Folder** two-way sync: `docs/14-offline-project-folder.md`.

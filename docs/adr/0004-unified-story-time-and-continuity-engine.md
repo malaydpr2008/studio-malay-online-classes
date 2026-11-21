@@ -1,6 +1,6 @@
 # ADR-0004 · Unified `story_tick` Temporal Model & Deterministic Continuity Engine
 
-- **Status:** Accepted
+- **Status:** Accepted — amended by ADR-0010 (rules 6–7, sort key, single source of truth). Rule count and slice numbers below are historical; current rules: `docs/domain/06-timeline.md` §11.
 - **Date:** 2026-11-20
 
 ## Context

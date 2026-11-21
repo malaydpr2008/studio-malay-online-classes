@@ -1,64 +1,47 @@
-# 05 · Timeline Editor & Continuity Conflict Engine
+# 05 · Timeline Editor, World State & Continuity Engine
 
-This is the signature differentiator of **Story Studio**: making it **effortless** for a novelist to feed story events into a timeline from anywhere in the app, visualize where every character and unique item is across story time, and automatically catch continuity bugs before they slip into a finished draft or comic.
+> Product behaviour. Exact fields, formulas and rule algorithms: `docs/domain/06-timeline.md` (read it before coding anything here). Decisions: ADR-0004, ADR-0010.
+> Slices: 007 (calendars, events, scene sync, swimlanes), 008 (continuity engine & inspector), 009 (facts over time, world state, scene context, maps), 010 (knowledge rule 7).
 
-## 1. Unified Story-Time Model (Powerful Under the Hood, Simple on Screen)
-Authors should never have to fight rigid calendar pickers if their novel doesn't use real dates — yet the Continuity Engine still needs mathematically comparable time intervals to detect overlaps!
+## 1. Purpose
+The timeline is the author's **guide**: it records when and where things happen, shows where every character is at any moment, reminds the writer of each character's situation while writing, and catches contradictions automatically. It never blocks saving or exporting.
 
-**Design:** Every `TimelineEvent` stores an internal comparable integer interval `[start_tick, end_tick]` (where `1 tick = 1 story minute` by default) PLUS the author-friendly `display_time_label` and `time_precision`. Each project chooses one of **4 natural Time Modes** (changeable anytime):
+## 2. Time that fits any story
+- Internally every event is a span of **story minutes** (ticks) plus a **precision** (exact, time of day, day, month, year, relative, unplaced). Authors never type ticks.
+- **Calendars** (several per universe; one is primary): *Story Days* ("Day 3 · Evening", the default), *Gregorian* ("1947-08-15 · 18:30"), *Custom* (months, eras like "14 Frostmoon T.A. 3018 · Dusk"). Switching the primary calendar only changes labels.
+- **Relative placement:** "same time as X", "2 hours after Y", or just "somewhere after Z" (unplaced, ordered). Moving an anchor moves its dependents.
+- **Deep history:** negative ticks and year precision let the timeline hold ages and eras; `period` events (an Age, a war, a reign) show as background bands; events can nest (battles inside a war).
+- Fuzzy times are handled kindly: two "Day 4" events in different cities give a **warning** ("refine the time of day"), not an error.
 
-| Mode | What the Author Types / Picks | Internal Mapping (`start_tick`, `end_tick`) | Best For |
+## 3. Feeding the timeline (no double entry)
+1. **From a scene:** Timeline tab in the inspector (or `Ctrl/Cmd+Shift+T`): type a time, click **Place on timeline**. The scene's location, POV, cast, items and plotlines flow into its timeline event automatically and stay in sync afterwards. The author can add per-character timeline details right there: outfit/look, injuries/state, born/dies/returns, item holder.
+2. **Off-screen events** directly on the swimlanes ("The army leaves the capital — Day 2 · Dawn"); later **Turn into scene**.
+3. **Sub-events and memories:** a scene can have extra events (things happening during it) and *memory* events (a flashback recalled in the scene; it never places the character there).
+4. **Lifecycle from the character page:** "Born" / "Died" fields create the matching events.
+
+## 4. Swimlane view (`/projects/[slug]/timeline`)
+- Lanes **by character**, **by location** (tree-aware), or **by plotline**; filters by work, kind, importance, canon status; zoom from ages to minutes.
+- Drag an event sideways to reschedule (dependents follow), vertically between location lanes to move it.
+- Conflicts glow on the bars; clicking opens the inspector.
+- **Playhead:** a draggable "now" line; the side drawer shows the **world state** at that moment.
+- Accessible alternative: a **list view** of the same data (keyboard and screen reader friendly).
+
+## 5. World state & Scene Context (Slice 009)
+At any story moment: each character's place (or last known place), age, alive or not, look, injuries, items carried, titles and allegiances, and known secrets. Shown in the editor's **Context** tab (with "what changed since this POV's previous scene"), on the timeline playhead, and on maps with a time slider. Details: `docs/12-universe-and-world.md` §5.
+
+## 6. Continuity rules
+| # | Rule | Example | Severity |
 |---|---|---|---|
-| **Story Days + Time-of-Day** *(Default — easiest!)* | `Day 1 · Morning`, `Day 3 · Evening`, optional duration (`1 hour`, `30 min`) | `Day N * 1440 + preset_minute` (Dawn 360, Morning 540, Noon 720, Afternoon 900, Evening 1140, Night 1320) | Most fiction, thrillers, mysteries, YA, contemporary novels |
-| **Real Calendar** | Standard date + optional time (`1947-08-15`, `18:30`, duration `2h`) | Minutes relative to project epoch | Historical fiction, contemporary, sci-fi with real dates |
-| **Custom Era / Fantasy Calendar** | Named eras/years/months/days defined in Project Timeline Settings (`Year 412 · Frostmoon 14 · Dusk`) | Deterministic tick conversion from `calendar_schema` | Epic fantasy, sci-fi worlds |
-| **Relative / Quick Sequence** | Drag events into order; optionally set `"Same time as Event X"` (`simultaneous_group_id`) or `"2 hours after Event X"` (`relative_anchor_event_id`) | Derived topological ticks; events in the same simultaneous group share identical `[start_tick, end_tick]`! | Early plotting / discovery writers who haven't locked down dates yet |
+| 1 | Two places at once | Maya in the Observatory and at the docks, both Day 3 · Evening | Error (exact times) / Warning (day only) |
+| 2 | Impossible travel | Devgarh → Port Samudra in 3 hours when the fastest route is 6 | Error |
+| 3 | Outside lifespan | Ravi present on Day 6, died Day 5 (and no "returns") | Error |
+| 4 | Unique item in two places / two hands | The Brass Compass held by Maya and Aarav at the same time | Error |
+| 5 | Story order vs time order | Ch 5 happens before Ch 4 without a flashback flag | Notice |
+| 6 | Look / injury jump | Left-arm injury vanishes between two events 30 minutes apart | Warning (only when looks/tags are used) |
+| 7 | Acting on a secret before learning it | Aarav uses the ledger's code before he finds it | Warning (Slice 010) |
+Safeguards: *mentioned* characters never count as present; a place and its sub-places are compatible (Devgarh vs Devgarh › Observatory); mobile places skip travel checks; trashed, retired and alternate items are ignored; memories never place anyone.
 
-**Fuzzy time handling:** If an author only enters `Day 4` (precision = `day`) with no time-of-day yet, the engine treats two `Day 4` events at different cities as a soft **Warning** (*"Both occur on Day 4 — refine time-of-day to confirm no overlap"*) rather than a harsh false Error, while two overlapping exact/time-of-day events (`Day 4 · Evening` at Tavern and `Day 4 · Evening` at Docks) trigger a clear **Error**!
-
----
-
-## 2. Effortless Input: Feed the Timeline from Everywhere
-To avoid double data-entry, timeline data flows **bidirectionally** across the entire app:
-
-1. **One-Click "Place on Timeline" inside Scene Editor & Outliner:**
-   - Every Scene has a compact Timeline strip at the top/inspector: pick the time (e.g., `Day 3 · Evening`, `Duration: 1 hr`) and click **Sync to Timeline**.
-   - It automatically creates/updates the linked `TimelineEvent` and pre-populates the Scene's **Location**, **POV & Present Characters**, **Items**, and **Plotlines** — zero re-typing!
-   - If syncing creates a continuity conflict, a clear inline banner appears right inside the Scene Editor immediately (*"⚠ Conflict: Maya is also in Port Samudra during Day 3 · Evening (Chapter 2, Scene 4)"*).
-2. **Direct Creation on the Visual Swimlane Timeline:**
-   - Need an **off-screen background event** (e.g., *"The Villain's army departs the Capital — Day 2 · Dawn"*, not tied to a scene)? Click directly on any swimlane to add a pure Timeline Event! Later, click **"Turn into Scene"** if you decide to write it.
-3. **Interactive Swimlane Canvas:**
-   - Switch horizontal lanes with one click:
-     - **By Character** → Instantly see every character's chronological path across locations; overlapping conflicts glow red right on that character's lane!
-     - **By Environment / Location** → Instantly see everyone occupying a city or room at the same time (great for staging multi-character convergences!).
-     - **By Plotline** → Classic narrative-arc view across Acts/Books.
-   - Zoom smoothly (Era → Year → Day → Hour), drag an event horizontally to reschedule (auto-recalculates relative dependents & conflicts!), drag vertically across Location lanes to relocate, or filter by Book / Character / Location / Plotline.
-4. **Auto-Populated Character Journey & Location History:**
-   - Every Character page shows their timeline journey (`Day 1 Morning: Devgarh Observatory → Day 2 Evening: Cedar Ridge Pass → Day 4 Noon: Port Samudra`).
-   - Every Location page shows every event that ever took place there.
-
----
-
-## 3. Deterministic Continuity Conflict Engine
-Runs in pure Python (`apps/api/timeline/continuity.py`) over the project's timeline graph in milliseconds. Triggered automatically whenever a `TimelineEvent`, `EventParticipant`, `EventItem`, `LocationRoute`, or `Character` lifecycle changes, plus via an explicit **"Run Continuity Check"** button.
-
-### Five Core Continuity Rules
-
-| Rule | Severity | Detection Logic | False-Positive Safeguards |
-|---|---|---|---|
-| **1. Simultaneous Location Overlap** (`location_overlap`) | **Error** (exact/slot overlap) / **Warning** (day-only fuzzy overlap) | Same Character has `presence_role IN (pov, present)` in Event A (`loc_A`, `[sA, eA]`) and Event B (`loc_B`, `[sB, eB]`), intervals overlap (`sA < eB` and `sB < eA`), AND `loc_A` and `loc_B` are **incompatible** | 1) `presence_role = mentioned` is **ignored** (being talked about doesn't place you physically there!).<br>2) **Location Tree Containment:** if `loc_A` is an ancestor or descendant of `loc_B` (e.g., `Devgarh` and `Devgarh > Old Observatory`), they are **compatible** — NO conflict!<br>3) Same location → NO conflict. |
-| **2. Impossible Travel Gap** (`impossible_travel`) | **Error** (impossible by any configured route) / **Warning** (possible only via faster mode than usual) | Character's consecutive *Present* events A (`loc_A`, ends `eA`) and B (`loc_B`, starts `sB`, `eA <= sB`) are at incompatible locations. Compute shortest travel duration `min_travel(loc_A, loc_B)` via Dijkstra over `LocationRoute` (inheriting routes up the location tree if room-level routes aren't defined!). If `(sB - eA) < min_travel`, flag conflict with exact gap vs required travel time! | 1) Only fires when a route exists connecting the locations (or their ancestor cities/regions).<br>2) Mobile locations (`is_mobile=True`, e.g., a ship) skip static travel-time errors unless anchored. |
-| **3. Character Lifespan / Status Conflict** (`lifespan_violation`) | **Error** | Character marked `pov` or `present` in an event with `end_tick < birth_tick` OR `start_tick > death_tick` (or after an event with `state_effect = dies_exits`). | `presence_role = mentioned` stays 100% valid after death or before birth! |
-| **4. Unique Item Overlap** (`unique_item_overlap`) | **Error** | A `StoryItem` with `is_unique = True` is marked `present` in two overlapping events at incompatible locations OR held simultaneously by two different `holder_character_id`s. | Non-unique items (`is_unique = False`, e.g. "Standard Sword") and `mentioned` references are never flagged. |
-| **5. Manuscript vs Chronology Order** (`chronology_order`) | **Info** | Scene S2 appears *after* Scene S1 in the Book's manuscript order, yet S2's linked event occurs strictly *before* S1's event (`S2.start_tick < S1.start_tick`) AND `S2.is_flashback = False`. | One-click **"Mark Scene as Flashback"** sets `is_flashback = True` and clears the notice cleanly! |
-| **6. Costume / Physical-State Continuity** (`state_continuity`) *(Optional — Comic & Film)* | **Warning** | Character's `look_id` (`CharacterLook`) or physical `state_tags` (e.g., `injured:left_arm`, `wet`) changes abruptly between consecutive continuous events (`CONTINUOUS` slugline or same-day adjacent events with no `wardrobe_change`/`recovered` transition). | 100% opt-in: stays completely silent when `look_id`/`state_tags` are unset; zero noise for prose-only novelists! Also powers Film **Out-of-Order Shooting Continuity Sheets** (Slice `014`). |
-
-### Conflict Inspector UX (Clear, Actionable, Never Annoying)
-- Top bar badge shows live open conflict count (`2 Errors · 1 Warning`).
-- Clicking opens the **Continuity Inspector Drawer**:
-  - Plain-English explanation: *"Maya is present in **Old Observatory (Devgarh)** during `Day 3 · Evening` (Ch 2 · Sc 1) and also in **Harbor Warehouse (Port Samudra)** during `Day 3 · Evening` (Ch 3 · Sc 2)."*
-  - Quick actions right on the card:
-    - **Jump to Event A / Event B** (opens directly in Timeline or Scene Editor)
-    - **Change Maya to "Mentioned Only"** (1 click if it was just a reference!)
-    - **Dismiss as Intentional** (requires a short reason like *"Body double / Twin deception"* or *"Time-loop chapter"*; saved by stable `fingerprint` so re-running checks never resurfaces a dismissed intentional twist!).
-- **Strict Separation:** Continuity checks **advise** and **protect** the writer — they NEVER lock you out of saving a draft or exporting!
+## 7. Continuity Inspector
+- Top-bar badge (`2 errors · 1 warning`), inline banner in the scene editor, full page at `/projects/[slug]/continuity`.
+- Each card: plain-English explanation, both events with jump links, quick fixes (**Change to mentioned only**, **Mark scene as flashback**), **Dismiss as intentional** with a reason (twins, time loop…). Dismissals survive re-runs; if the problem goes away the card is resolved; if it comes back it reopens.
+- Checks run automatically after every relevant change (only the affected characters/items) and on demand for the whole universe.

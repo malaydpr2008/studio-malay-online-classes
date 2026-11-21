@@ -1,64 +1,137 @@
 # 07 · UI, Visual Language & Information Architecture
 
-## Design Philosophy: Calm Literary Craft Meets Modern Studio Power
-Novelists spend 4+ hours a day inside their writing app. The interface MUST feel like a **focused, serene literary studio** — warm paper tones in Light/Sepia modes, deep charcoal ink in Dark mode, generous line height, crisp typography (including clean Devanagari rendering), zero marketing clutter, and instant keyboard navigation.
+> Frontend coding rules: `docs/guides/03-frontend-playbook.md`. Behaviour of each feature: docs 02, 04, 05, 06, 12, 14. The `ux-architect` agent turns these into per-slice UI specs.
 
-## Route Map
+## 1. Design philosophy
+A calm literary studio for 4+ hour sessions: warm paper (Light/Sepia), deep ink (Dark), generous line height (1.7–1.85 for Devanagari matras), no clutter, keyboard first. The UI is in English; content may be any language.
 
-| Route | Purpose |
-|---|---|
-| `/auth/login`, `/auth/mfa`, `/auth/reset` | Private authentication (`django-allauth` headless, Email + Google OAuth + TOTP 2FA). Sign-up route gated by `ALLOW_SIGNUPS`. |
-| `/` | **Projects Dashboard** — cards of all active & archived Novel/Series projects (cover thumbnail, word count, progress bar, open conflicts badge, last edited), `+ New Novel Project`, Quick Open. |
-| `/projects/[slug]` | Redirects to the last opened view (or Book 1 Outliner / active Scene). |
-| `/projects/[slug]/outliner` | **Outliner Table** + **Plotline Matrix** + **Corkboard** switcher (filters by Book, Part, Status, POV, Location, Plotline, Conflict). |
-| `/projects/[slug]/scenes/[sceneId]` | **Distraction-Free Scene Editor** (TipTap prose, Beats, Timeline Quick-Sync bar, right Context Bible / Gallery / Snapshots Inspector, Focus Mode). |
-| `/projects/[slug]/bible` | **Story Bible Hub** — tabbed browser & search for Characters, Hierarchical Environments/Locations (+ Travel Routes), Items, Factions, Lore, Plotlines, Relationships Graph, Research. |
-| `/projects/[slug]/bible/[type]/[entityId]` | **Entity Detail Page** — text profile, custom fields, auto-computed Appearances, Timeline Journey / Location History, Relationships, and **Visual Gallery**. |
-| `/projects/[slug]/timeline` | **Interactive Swimlane Timeline Editor** (By Character / By Location / By Plotline), Zoom/Drag/Drop, quick Event drawer, live Continuity Conflict highlights. |
-| `/projects/[slug]/continuity` | **Continuity Inspector** — full project conflict dashboard (Errors / Warnings / Notices / Dismissed), 1-click jump-to-event, quick-fix actions, dismiss-with-reason. |
-| `/projects/[slug]/media` | **Shared Project Media Library** — drag-drop bulk upload, tag/entity filters, lightbox with focal-point picker, Art-Direction/Prompt notes, usage tracker ("Used in 2 scenes, 1 character"). |
-| `/projects/[slug]/exports` | **Exports & Backup Center** — configure & download DOCX, EPUB, PDF, Markdown, Story Bible, and Full Project Portable ZIP (plus Import ZIP). |
-| `/projects/[slug]/comics` | **Comic Studio (Final Phase)** — list Comic Issues, wizard to generate an issue from Finalized scenes/passages. |
-| `/projects/[slug]/comics/[issueId]` | **Comic Page Canvas Editor (Final Phase)** — page strip, template switcher, panel crop/pan/zoom, drag/resize speech/thought/caption bubbles & tails, export PDF/CBZ/PNG/Webtoon. |
-| `/projects/[slug]/film` | **Film & Series Hub (Deferred Phase 3)** — list Feature Films & Episodic Series (`Season → Episode`), launch Novel-to-Screenplay Adapter. |
-| `/projects/[slug]/film/[prodId]/script` | **Screenplay Editor & Breakdown (Deferred Phase 3)** — TipTap Screenplay mode (`INT./EXT.`, 1/8th-page counter), right Breakdown Inspector, Fountain/FDX/PDF export. |
-| `/projects/[slug]/film/[prodId]/stripboard` | **Stripboard, DOOD & Call Sheets (Deferred Phase 3)** — color-coded shooting-day scheduler, Day-out-of-Days matrix, Call Sheet & Shooting Continuity PDFs. |
-| `/projects/[slug]/film/[prodId]/storyboard` | **Shot List, Storyboard & Browser Animatic (Deferred Phase 3)** — `ShotCard` grid, Storyboard PDF, HTML5 `<canvas>` Timed Animatic player & AI Prompt Shot-Package export. |
-| `/projects/[slug]/settings` | Project metadata, Enabled Modules (`Novel` / `Comic` / `Film`), Book manager, Timeline Calendar/Mode settings, Collaborators (Slice 010), Trash & Restore. |
-| `/me` | User profile, editor preferences (font, size, theme, timezone), password/2FA/connected Google account. |
+## 2. Route map
+All studio routes live under `apps/web/src/app/(studio)/projects/[slug]/`. "Universe" is the UI word for Project.
 
-## Three-Pane Studio Shell (Desktop) + Responsive Support
+| Route | Screen | Slice |
+|---|---|---|
+| `/auth/login`, `/auth/mfa`, `/auth/reset` | Auth (allauth headless) | 001 |
+| `/` | **Universes dashboard**: cards (cover, title, works count, words, open conflicts, last edited), New universe, archived filter | 001 |
+| `/me` | Profile, editor preferences, theme, timezone, 2FA, Google | 001 |
+| `/projects/[slug]` | Redirect to last view (default: first work's outliner) | 002 |
+| `/projects/[slug]/works` | Works & series manager (create, order, kinds, anthologies) | 002 |
+| `/projects/[slug]/works/[workId]/outline` | Outliner table · Plotline matrix · Pacing graph · Structure guide (tabs) | 002 |
+| `/projects/[slug]/works/[workId]/corkboard` | Corkboard | 002 |
+| `/projects/[slug]/works/[workId]/matter` | Front/back matter pages | 002 |
+| `/projects/[slug]/works/[workId]/drafts` | Drafts: freeze & compare | 003 |
+| `/projects/[slug]/scenes/[sceneId]` | **Scene editor** | 003 |
+| `/projects/[slug]/search` | Search & replace | 003 |
+| `/projects/[slug]/bible` | Bible hub (kinds list + entries) | 004 |
+| `/projects/[slug]/bible/[typeKey]` | Entries of one kind (list/grid/tree) | 004 |
+| `/projects/[slug]/bible/[typeKey]/[entityId]` | Entry page with tabs | 004 |
+| `/projects/[slug]/bible/relationships` | Relationship graph + family trees | 004 |
+| `/projects/[slug]/bible/glossary` | Glossary | 005 |
+| `/projects/[slug]/notes` | Notes & Inbox | 005 |
+| `/projects/[slug]/media` | Media library, collections, storage meter | 006 |
+| `/projects/[slug]/timeline` | Swimlanes + list view + playhead drawer | 007 |
+| `/projects/[slug]/continuity` | Continuity inspector | 008 |
+| `/projects/[slug]/maps`, `/maps/[mapId]` | Maps with pins, areas, time slider, journeys | 009 |
+| `/projects/[slug]/knowledge` | Secrets, Knowledge matrix, Threads & reports | 010 |
+| `/projects/[slug]/backup` | Exports, hardcopy pack, manuscript import, Project Folder export/import + review | 011 |
+| `/projects/[slug]/comics`, `/comics/scripts/[scriptId]`, `/comics/issues/[issueId]` | Comic scripts, issues, canvas | 014–016 |
+| `/projects/[slug]/settings/{general,modules,calendars,entity-types,members,trash}` | Settings | 001+ |
+| `/projects/[slug]/film/...` | Reserved | 017+ |
+
+## 3. Three-pane studio shell
 ```text
-┌─────────────────────────────────────────────────────────────────────────┐
-│ Top Bar: [Project Switcher] [Outliner|Write|Bible|Timeline|Media|Comics]│
-│          [Cmd+K Search]  [⚠ 2 Conflicts]  [Word Goal: 1,420/2,000] [Me] │
-├──────────────────┬───────────────────────────────────┬──────────────────┤
-│ Left Binder      │ Main Workspace Canvas             │ Right Inspector  │
-│ (Collapsible)    │                                   │ (Collapsible)    │
-│                  │  • Outliner Table / Corkboard     │  • Scene Meta    │
-│  Book 1          │  • TipTap Scene Editor            │  • Beats         │
-│   ▸ Act I        │  • Story Bible Detail             │  • Timeline Sync │
-│     ▾ Ch 1       │  • Swimlane Timeline              │  • Context Bible │
-│       • Sc 1 ●   │  • Media Gallery                  │  • Scene Gallery │
-│       • Sc 2 ●   │  • Comic Page Canvas              │  • Snapshots     │
-│   ▸ Ch 2         │                                   │                  │
-│  ───────────     │                                   │                  │
-│  Story Bible     │                                   │                  │
-│  Timeline        │                                   │                  │
-│  Trash           │                                   │                  │
-└──────────────────┴───────────────────────────────────┴──────────────────┘
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ [Universe ▾] Write · Outline · Bible · Timeline · Maps · Media · Knowledge ·   │
+│              Comics*            [⌘K Search]  [⚠ 2 · 1]  [1,420/2,000]  [Me]  │
+├──────────────────┬────────────────────────────────────────┬───────────────────┤
+│ Binder           │ Main workspace                          │ Inspector         │
+│ ▾ Book 1         │                                         │ Details · Context │
+│   ▾ Part One     │                                         │ Cast · Beats ·    │
+│     ▾ Ch 1       │                                         │ Timeline · Threads│
+│       • Sc 1 ●   │                                         │ Gallery · Snaps   │
+│ ▸ Book 2         │                                         │                   │
+│ ▸ Short stories  │                                         │                   │
+│ ──────────       │                                         │                   │
+│ Inbox (3) · Trash│                                         │                   │
+└──────────────────┴────────────────────────────────────────┴───────────────────┘
+* Comics appears only when the comic module is on. Nav items for unbuilt slices are hidden, not disabled.
 ```
-- **Focus Mode (`F11` or `Cmd/Ctrl+Shift+F`):** Smoothly collapses Top Bar, Left Binder, and Right Inspector so only your prose remains.
-- **Tablet & Mobile (< 1024 px):** Left Binder and Right Inspector become slide-over drawers; Scene Editor, Story Bible reading/quick-notes, and Timeline review remain fully usable on mobile screens (≥ 360 px, tap targets ≥ 44 px).
+Focus mode (`Ctrl/Cmd+Shift+F`) hides everything but the prose. Below 1024 px: binder and inspector become slide-over drawers; editor, Bible reading, notes and timeline **list view** work down to 360 px (tap targets ≥ 44 px). Canvases (swimlanes, maps, comic pages) are desktop-first with a usable list alternative on small screens.
 
-## Visual Language, Tokens & Accessibility
-- **Design Tokens (`apps/web/src/styles/tokens.css`):** Strict semantic variables (`--bg-canvas`, `--bg-paper`, `--bg-panel`, `--text-primary`, `--text-muted`, `--accent-ink`, `--status-idea`, `--status-finalized`, `--conflict-error`, `--conflict-warning`). Zero hard-coded hex values in components; automated unit test enforces **WCAG 2.2 AA** contrast ratios across all 3 themes (`Light`, `Warm Sepia`, `Dark`).
-- **Typography:**
-  - UI: crisp geometric sans (`Inter` + `Noto Sans Devanagari` fallback).
-  - Manuscript prose (author selectable): `Literata` / `Source Serif 4` / `Noto Serif Devanagari` / `JetBrains Mono` (for draft/typewriter feel), generous `1.7–1.85` line height for clean Devanagari matra clearance.
-- **Essential Keyboard Shortcuts:**
-  - `Cmd/Ctrl+K`: Universal Command Palette (jump to any Scene, Character, Location, Event, or action)
-  - `Cmd/Ctrl+S`: Instant save + optional snapshot prompt
-  - `Cmd/Ctrl+Shift+F`: Toggle Focus Mode
-  - `Cmd/Ctrl+Shift+T`: Quick "Place Current Scene on Timeline" dialog
-  - `@` / `#` / `!` inside Editor: Quick-mention Character / Location / Item
+## 4. Key screens (wireframes)
+
+### 4.1 Scene editor — Context tab (Slice 009)
+```text
+┌ Context · Day 3 · Evening ─────────────────────┐
+│ Maya (POV) · 17 · alive                         │
+│  📍 Old Observatory › Devgarh  (since Day 3 ·  │
+│     Morning)                                    │
+│  👗 Rain-soaked blue coat   🩹 injured:left_arm │
+│  🧭 carries Brass Compass                       │
+│  🤫 doesn't know: "Ravi is the thief"           │
+│  Δ since Ch 2·Sc 4: moved from Brass Market;    │
+│    picked up Brass Compass                      │
+│ Aarav · 19 · last seen Cedar Ridge Pass (Day 2) │
+│  ⚠ travel: needs 6 h, has 3 h  → open conflict  │
+└─────────────────────────────────────────────────┘
+```
+
+### 4.2 Entry page (Bible)
+```text
+[avatar] Maya Rao  · Character · canon · ★★★★★          [Merge] [Trash]
+Tabs: Profile | Appearances (42) | Backlinks (17) | Relationships | Looks (4) | Gallery (23) | Journey | Facts | Knowledge
+```
+
+### 4.3 Timeline
+```text
+[By character ▾] [Work: all ▾] [Kinds ▾]  zoom ─●──  [List view]   ▲ playhead Day 3 · 19:00
+Maya   ├──[Observatory]────┤      ├─[Docks]─┤ (red outline = conflict)
+Aarav  ├─[Cedar Ridge]─┤                 ├──[Port Samudra]──┤
+▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒ period band: "The Monsoon Siege" ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
+```
+
+### 4.4 Map
+```text
+[World map ▾]   time ──────●────── Day 3 · Evening   [Show journeys: Maya ✓ Aarav ✓]
+ (map image with pins; character avatars stacked on pins; dotted journey lines)
+ Not on this map: Ravi (in Underground Archive — open region map)
+```
+
+### 4.5 Folder import review (Slice 011)
+```text
+Unchanged 812 · Changes 14 · Conflicts 2 · New 3 · Missing 1 · Warnings 4
+[Conflicts] Ch 3 · Sc 2 "The Docks"   server r15 · folder r13   [diff ▾]  (•) Keep both ( ) Use folder ( ) Skip
+[Changes]   bible/characters/maya-rao.md  appearance.hair             (•) Apply ( ) Skip
+[Missing]   Scene "Old draft" not in folder — no action (Trash it?)
+                                                         [Apply selected]  [Discard]
+```
+
+### 4.6 Comic script table (Slice 014)
+```text
+# | Kind        | Description / Shot     | Chars (look)          | Lines                         | Art (why)          | ★ | 🔒
+1 | establishing| Devgarh dusk · WS      | Maya (blue coat)      | CAPTION: The city slept…      | scene panel-ready  | 4 |
+2 | dialogue    | Observatory · MS       | Maya, Aarav           | AARAV: You're late. / MAYA: … | Aarav · look match | 3 |
+```
+
+## 5. Visual tokens & typography
+- Tokens in `apps/web/src/styles/tokens.css` only (no raw hex in components): `--bg-canvas`, `--bg-paper`, `--bg-panel`, `--text-primary`, `--text-muted`, `--accent-ink`, `--border-subtle`, `--focus-ring`, `--status-idea|outline|first-draft|revised|finalized`, `--conflict-error|warning|info`, `--canon-draft|alternate|retired`. A unit test checks WCAG 2.2 AA contrast for all text/background pairs in Light, Sepia and Dark.
+- UI font: Inter + Noto Sans Devanagari fallback. Prose fonts: Literata, Source Serif 4, Noto Serif Devanagari, JetBrains Mono. Self-hosted font files (no Google Fonts requests at runtime).
+- Icons: `lucide-react` only.
+
+## 6. Shortcuts
+| Keys | Action |
+|---|---|
+| `Ctrl/Cmd+K` | Command palette (jump to anything, run actions) |
+| `Ctrl/Cmd+S` | Save now + optional named snapshot |
+| `Ctrl/Cmd+Shift+F` | Focus mode |
+| `Ctrl/Cmd+Shift+T` | Place / edit this scene on the timeline |
+| `Ctrl/Cmd+Shift+C` | Open Context tab |
+| `Ctrl/Cmd+Alt+↑/↓` | Previous / next scene in reading order |
+| `@` / `#` / `!` in editor | Mention character / location / item (`@` searches all kinds) |
+| `Ctrl/Cmd+Shift+N` | Quick note to Inbox |
+| `?` | Shortcut help |
+
+## 7. States every screen must handle
+Loading (skeletons, never spinners covering prose), empty (one sentence + one primary action), error (plain message from the API `detail` + retry), offline (banner; editor keeps working), read-only (archived universe or reader role: controls hidden, not just disabled), trashed reference ("(trashed)" chip).
+
+## 8. Accessibility contract
+WCAG 2.2 AA. All actions reachable by keyboard; visible focus ring; canvases have list/table equivalents with the same actions; drag-and-drop always has a keyboard alternative (move up/down/into via menu); `lang` attributes on mixed-language text; `axe` checks in Playwright for every new screen.

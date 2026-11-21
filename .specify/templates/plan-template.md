@@ -40,7 +40,25 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+[Gates determined based on constitution file — Principles I–X]
+
+## Data Model *(Story Studio: copy exact fields from `docs/domain/*`)*
+
+| Model | Field | Type (conventions §4) | Rules | Source |
+|---|---|---|---|---|
+| [Model] | [field] | [type] | [constraint/validation] | `docs/domain/[file].md §[n]` |
+
+## Endpoints Owned by This Slice *(from `docs/13-api.md` §7)*
+
+| Method & path | operation_id | Permission resource | Source |
+|---|---|---|---|
+| [GET /api/v1/projects/{project_id}/...] | [resource_action] | [app.resource] | `docs/13-api.md §7.[n]` |
+
+## New Dependencies
+
+| Package | Layer | Why | Pre-approved? (`docs/guides/02`/`03` §1) |
+|---|---|---|---|
+| [none] | | | |
 
 ## Project Structure
 

@@ -1,69 +1,23 @@
-# 06 · Comic Creator Studio (Final Phase)
+# 06 · Comic Creator (Automatic Pages from Stories, Script & Media)
 
-> **Roadmap Timing:** Implemented LAST (**Slices 011 & 012**), after Novel Writing, Outliner, Story Bible + Galleries, Timeline + Continuity Engine, and Novel Exports are rock-solid. We document its exact design now so our Prose JSON, Character speaker metadata, and Media Library focal-point hints feed into it cleanly with zero rewrites!
+> Product behaviour. Exact models and algorithms: `docs/domain/09-comics.md` (read before coding). Decisions: ADR-0006, ADR-0013.
+> Slices (after the whole novel phase): 014 (adaptation script & visual matching), 015 (auto layout, lettering & canvas editor), 016 (exports & webtoon).
 
-## Vision
-Once a novel chapter or scene is marked **`Finalized`** and its Characters, Environments, and Scenes have curated artwork in their Visual Galleries, the author can select finalized scenes (or specific highlighted passages) and click **"Generate Comic Issue"**. Story Studio automatically extracts comic beats, pairs visuals, lays out structured multi-panel comic pages, and hands the author an interactive visual page editor to polish and export.
+## 1. Principle: automatic first, hand fixes second
+The author **does not arrange panels by hand**. The studio turns chosen scenes into a **comic script**, picks matching artwork from galleries (aware of story time, outfits and faces), lays out pages, places balloons, and fits the lettering. The author then adjusts anything and **locks** it; re-running the automatic steps never touches locked items.
 
-## End-to-End Comic Pipeline
+## 2. Steps
+1. **Choose source:** a comic series (a Work of kind *comic series*) → new issue → pick finalized scenes (or passages inside them) in reading order. Revised scenes allowed with a toggle.
+2. **Adaptation script** (editable table, also exportable as a standard comic script "PAGE 1 / PANEL 1 / CAPTION / MAYA: …"):
+   - One row per **beat** (future panel): kind (establishing, action, dialogue, reaction, reveal, transition, splash, insert), description (art direction), shot size, location, story time, characters with their look and expression, mood, importance (1–5), "page-turn reveal", "new page".
+   - Lines under each beat: speech, thought, shout, whisper, caption, SFX, with speakers.
+   - Built automatically from the prose (dialogue marks, quotes, names/aliases of the scene's cast, Hindi and English speech verbs); rows needing attention are flagged ("Who speaks?").
+   - **Drift warning** if the source prose changes later, with per-source re-extract.
+3. **Visual matching:** for each beat the studio picks art in this order: the scene's `panel-ready`/storyboard images → other scene images → images of the focus character **in the look they wear at that moment** (preferring images with their face marked and a matching mood tag) → the location's images for that period → otherwise a "needs art" card showing the art brief. Each choice says why ("Scene gallery, tagged panel-ready").
+4. **Auto layout:** pages built from a template library (splash, duos, trios, grids, tiers) so important beats get bigger panels, image shapes fit their panels, text isn't crammed, establishing shots get wide panels, and **page-turn reveals land at the top of an even page**. Western (left-to-right) and manga (right-to-left) reading.
+5. **Balloons & lettering:** balloons placed in reading order, avoiding faces; tails point at the speaker's face; text is fitted by the **server** with the same fonts the canvas uses (English + Devanagari), so what you see is exactly what exports.
+6. **Canvas editor:** page strip; switch template (unlocked panels reflow); drag art from the library; pan/zoom crops; split/merge panels; move/resize balloons and tails; edit text; lock panels/pages/balloons.
+7. **Export:** 300 DPI PDF, CBZ, PNG pages, vertical **Webtoon** strips. Panels using "reference only" art block export with a list.
 
-```mermaid
-flowchart LR
-    A["1. Select Finalized Scene(s) / Passages"] --> B["2. Auto Beat Extractor (Narration · Dialogue · SFX)"]
-    B --> C["3. Visual Matcher (Scene → Character/Location Galleries)"]
-    C --> D["4. Smart Page Auto-Layout (Panel Grid Templates)"]
-    D --> E["5. Visual Canvas Editor (Crop · Bubbles · Tails · Order)"]
-    E --> F["6. High-Res Export (PDF · CBZ · PNG · Webtoon Strip)"]
-```
-
-### Step 1 — Source Selection (Finalized Text Only by Default)
-- Create a **Comic Issue** linked to a Project (and optionally a Book).
-- Pick one or more **`Finalized`** scenes (with an optional toggle to include `Revised` scenes if prototyping) — OR open a finalized scene and select specific paragraphs/passages to include in the comic adaptation (letting you condense a 2,500-word chapter into a tight 12-page visual comic without altering the original novel!).
-- The original novel prose is **never mutated**; comic panels store snapshots + source references (`source_scene_id`, `source_paragraph_range`) so you can inspect the source prose or re-sync if desired.
-
-### Step 2 — Automatic Beat & Dialogue Extraction (`comics/extractor.py`)
-Parses the selected TipTap JSON paragraphs deterministically into ordered **Comic Beats**:
-- **Dialogue Detection:** Recognizes explicit inline Speaker Marks (if tagged in the editor) as well as standard quoted dialogue (`"…"`, `“…”`, Devanagari/Hindi quotes) with attribution heuristics (`Maya whispered, "..."` → matches Story Bible Character `Maya`!). Produces `speech`, `thought`, `shout`, or `whisper` bubbles linked to `speaker_character_id`.
-- **Narration Extraction:** Non-dialogue prose condenses cleanly into crisp **Narration Caption Boxes** (with optional sentence splitting so no single panel is buried under a wall of text; warns if a panel exceeds comfortable comic word density, ~35–45 words/panel).
-- **Action / Scene Change Beats:** Paragraph breaks, scene breaks, and location shifts automatically signal new panels or wider establishing panels.
-- **Author Beat Review Sheet:** Before (or after) auto-pagination, a clean table lets the author tweak, shorten, split, merge, or delete beats quickly.
-
-### Step 3 — Automatic Visual Pairing
-For each beat, the auto-builder selects the best matching artwork from the Project Media Library in priority order:
-1. Images explicitly tagged `panel-ready` or `storyboard` attached to that **Scene** (distributed sequentially across the scene's beats).
-2. Other visuals attached to that **Scene's Gallery**.
-3. Fallback visual suggestions from the **Speaker Character's Gallery** (for dialogue beats) or **Scene's Primary Environment Gallery** (for narration/establishing beats) — clearly marked as *"Suggested — click to swap or upload panel art"* so gaps are immediately obvious!
-4. Each panel also stores a `visual_prompt_note` auto-populated from the scene's atmosphere + characters present, ready as an illustrator brief.
-
-### Step 4 — Smart Automatic Page Layout (`comics/paginator.py`)
-Groups beats into balanced **Comic Pages** according to `reading_direction` (`ltr` Western or `rtl` Manga) and `page_format` (`us_comic` 6.625×10.25", `manga_b5`, `a4`):
-- **Built-in Panel Grid Templates (Normalized `0..1` coordinates):**
-  - `splash_1` (full-page dramatic beat / chapter opener)
-  - `duo_vertical` / `duo_horizontal` (2 large panels)
-  - `trio_top_wide` / `trio_bottom_wide` (1 establishing wide panel + 2 action/dialogue panels)
-  - `grid_2x2` (4 balanced panels)
-  - `five_cinema` (1 wide establishing + 2×2 below)
-  - `grid_3x2` (6 classic comic panels)
-- **Layout Heuristics:**
-  - Opening beat of a new location prefers a wide top establishing panel (`trio_top_wide` or `five_cinema`).
-  - Dialogue-heavy beats get taller/wider panels with smart initial bubble placement (top-left/top-right in LTR, top-right/top-left in RTL) avoiding the image's `focal_x / focal_y` subject area so bubbles don't cover a character's face!
-  - Respects image aspect ratio (landscape art → wide panel; portrait art → tall panel).
-
-### Step 5 — Interactive Visual Comic Page Editor
-Built with a fast HTML5/SVG hybrid canvas in Next.js:
-- **Page Strip:** Reorder pages, add/delete pages, split/merge panels, switch page grid template with 1 click (existing art & bubbles re-flow smoothly).
-- **Panel Controls:** Drag-and-drop any image from the Project Media Library sidebar onto a panel; pan & zoom to adjust framing (`crop_json`); toggle panel border style (solid, borderless bleed, jagged action).
-- **Bubble & Caption Controls:**
-  - Drag to move, corner handles to resize, drag the **bubble tail pointer** directly toward the speaking character's mouth!
-  - Switch style: `Speech` (oval + tail), `Thought` (cloud + dots), `Shout` (spiky burst), `Whisper` (dashed outline), `Caption` (tinted rectangle), `SFX` (rotated display text with outline).
-  - Double-click to edit comic lettering text directly; supports **English & Devanagari/Hindi** Unicode comic fonts (e.g., bundled open-source comic + Noto Sans Devanagari fonts).
-
-### Step 6 — Crisp Server-Side Export & Pluggable Webtoon Mode
-Server-side rendering guarantees identical, razor-sharp 300 DPI output regardless of the user's browser:
-- **Classic Comic Exports:**
-  - **Print/Digital PDF** (full bleed & margin options, crisp vector text + 300 DPI artwork)
-  - **CBZ** (standard ZIP archive of numbered high-res PNG pages for comic readers)
-  - **PNG Sequence** (ZIP of individual high-res page PNGs)
-- **Pluggable Vertical Webtoon Strip Exporter:**
-  - Because `ComicIssue → ComicPage → ComicPanel → PanelOverlay` stores panel art, crops, and bubbles as structured normalized data (not baked bitmaps!), a second layout exporter (`webtoon_strip`) simply stacks selected panels vertically at 800 px width with generous vertical pacing gutters and slices into webtoon-ready vertical PNG strips!
-- **Devanagari / Unicode Shaping Guarantee:** Rendering uses **Pillow + `libraqm0` (HarfBuzz)** or **WeasyPrint/Pango** with bundled open-source Devanagari + Latin fonts — tested with golden visual regression tests in `just gate`!
+## 3. Comics as storyboards later
+The same adaptation script (beats with shot sizes, looks, moods, art) is the storyboard layer for films (`docs/domain/10-film-reserved.md`). Nothing is redone.

@@ -51,7 +51,7 @@ studio-malay-online-classes/
 │       ├── caddy/              # Caddyfile.dev, Caddyfile.prod (private media X-Accel-Redirect, strict CSP)
 │       └── gate/               # Pinned toolbox Dockerfile for `just gate`
 ├── scripts/
-│   ├── gate/                   # gate.sh + steps.sh (single CI definition: PR workflow on dev-pc + hc-gate)
+│   ├── gate/                   # gate.sh + steps.sh (single CI definition: GitHub-hosted workflow; hc-gate reads its result)
 │   └── slice-brief.sh          # Prints one slice brief + its Read-first list from docs/08-slice-roadmap.md
 ├── docs/                       # Start at docs/guides/00-start-here.md; domain specs in docs/domain/; ADRs in docs/adr/
 ├── specs/                      # Spec Kit feature folders (specs/000-foundation/, …)
@@ -88,7 +88,7 @@ To keep HTTP responses snappy (< 200 ms) and stay lightweight:
 - **Never on this server:** AI inference, video/audio processing (ADR-0011).
 
 ### 5. Resource Budget on `home-cloud` (Target ≤ 1.5 GiB steady-state)
-The Ubuntu server has 30 GiB RAM total (live `apps` VM = 12 GiB, `malay-online-classes` uses ~3.5–4 GiB idle, `hc-gate` throwaway VM = 7 GiB). `studio-prod` is intentionally lean (no ML models, no video transcoding, no Wagtail):
+The Ubuntu server has 30 GiB RAM total (live `apps` VM = 12 GiB, `malay-online-classes` uses ~3.5–4 GiB idle, `hc-gate` throwaway VM = 7 GiB until 2026-12-03; now CI runs on GitHub, so 0 GiB on the server). `studio-prod` is intentionally lean (no ML models, no video transcoding, no Wagtail):
 
 | Service (`studio-prod`) | Memory Limit | Expected Idle | Role |
 |---|---|---|---|

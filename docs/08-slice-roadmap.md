@@ -1,6 +1,6 @@
 # 08 · Vertical Slice Roadmap
 
-Each slice is one Spec Kit feature: `/slice-kickoff NNN` (`specify → clarify → plan → checklist → tasks → analyze`, owner approval, then `implement`) and `/slice-wrapup`. Every PR passes `just gate` on the first PC's runner `dev-pc`; the server's `hc-gate` re-runs it on `main` in a throwaway `ci-base` VM before anything goes live (0 billed GitHub minutes, `home-cloud` D20).
+Each slice is one Spec Kit feature: `/slice-kickoff NNN` (`specify → clarify → plan → checklist → tasks → analyze`, owner approval, then `implement`) and `/slice-wrapup`. Every PR passes `just gate` in GitHub's `gate (just gate)` check (GitHub-hosted runners, `home-cloud` D21); GitHub runs it again on the `main` push and the server's `hc-gate` reads that run before anything goes live (before 2026-12-03: the first PC's `dev-pc` and a throwaway `ci-base` VM, `home-cloud` D20).
 
 **How to use a brief:** `bash scripts/slice-brief.sh NNN` prints the row and the brief below. **Read first** = the complete context pack: read those files/sections (plus `docs/guides/00-start-here.md`, `01-glossary.md` and your layer's playbook) and nothing else. The spec's "Source documents" section must list them.
 
@@ -10,7 +10,7 @@ Status: ⬜ not started · ⏸ deferred · ⛔ blocked · 🟨 spec · 🟦 in p
 
 | # | Slice | Depends on | Status |
 |---|---|---|---|
-| 000 | Foundation & Local CI Gate ([validation](../specs/000-foundation/validation.md); owner: register the `dev-pc` runner) | — | ✅ |
+| 000 | Foundation & Local CI Gate ([validation](../specs/000-foundation/validation.md)) | — | ✅ |
 | 001 | Accounts, Auth & Universe Workspace (+ core building blocks) | 000 | ⬜ |
 | 002 | Works & Manuscript Structure (Binder, Outliner, Corkboard, Plotlines, Structure) | 001 | ⬜ |
 | 003 | Scene Editor, Autosave & Offline Buffer, Snapshots, Drafts, Search & Replace | 002 | ⬜ |

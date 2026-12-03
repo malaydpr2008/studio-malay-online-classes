@@ -5,6 +5,7 @@ Sync Impact Report
 - Amendment 1.2.0 (2026-11-21, `home-cloud` D20, ADR-0003 amendment): Principle VIII. PR checks run `just gate` on the first PC's self-hosted runner `dev-pc` (the server is short of memory); the server's `hc-gate` stays the only go-live check on `main`. Dev toolchains run in the memory-limited dev VM (`home-cloud` S22).
 - Amendment 1.3.0 (2026-11-22, ADRs 0008–0013): Universe → Series → Work hierarchy; one `WorldEntity` base with custom types; timeline as single source of truth with facts over time and world state; media limited to images + documents (no video/audio while on Cloudflare Tunnel); no AI on this server (second PC only); two-way Offline Project Folder; adaptation-script comic pipeline with server lettering. New Principle X (Documentation Is the Contract). Slices renumbered 000–021 (novel 000–013, comics 014–016, film 017–019, AI node 020, video 021).
 - Amendment 1.3.1 (2026-11-22, PATCH, Slice 000 doc issue 1): workflow item 3 reworded to match D20 — PRs pass `just gate` on `dev-pc` (or in the dev VM until the runner exists); `hc-gate` tests `main` after merge and alone decides go-live.
+- Amendment 1.4.0 (2026-12-03, `home-cloud` D21, ADR-0003 amendment 3): Principle VIII and workflow item 3. The repo is public; `just gate` runs on GitHub-hosted runners on every PR and every push to `main` (free for public repos); `hc-gate` reads the push run on `main` and alone decides go-live; the server's `ci-base` VM and the first PC's runner are gone. One dev VM for all projects, kept only while development needs it.
 - Principles added: I–IX (tailored for studio.malayonlineclasses.in); X added in 1.3.0
 - Sections added: Technology & Platform Constraints; Development Workflow & Quality Gates; Governance
 - Dependent docs: GEMINI.md, CLAUDE.md, docs/00–15, docs/domain/*, docs/guides/*, docs/adr/0004–0013, .claude/agents/*, .agents/plugins/novel-team/agents/*, .specify/templates/spec-template.md, plan-template.md
@@ -35,8 +36,8 @@ All novel projects, Story Bible entries, timelines, drafts, and uploaded artwork
 ### VII. Self-Hosted, Lean & Portable Operations
 The application runs in Docker Compose (`infra/docker/compose.prod.yml`) on the home Ubuntu server inside the shared `apps` VM alongside `malayonlineclasses.in`, using its own PostgreSQL 17 database (`studio_db`), isolated HDD media folder (`/srv/hdd/media/studio-malay-online-classes/`), and a hostname on the existing Cloudflare Tunnel (`studio.malayonlineclasses.in`). Total steady-state RAM MUST stay ≤ 1.5 GiB so it never starves `malayonlineclasses.in` or the 7 GiB CI gate VM. Zero paid services or credit cards (home-cloud D5). **No video or audio** is stored or served while the site runs behind Cloudflare Tunnel (home-cloud C13, ADR-0011). **No AI model runs on this server**; AI work may run only on a separate PC the owner approves, and paid AI services need the owner's explicit yes per service. Everything MUST remain portable to any standard Linux/Docker host (including AWS).
 
-### VIII. Zero GitHub Minutes — Local Gate Is Law
-`just gate` is the one CI definition, and no run uses billed GitHub minutes. Every PR MUST pass `just gate` (lint, typechecks, migration checks, pytest, Vitest, Next.js build, OpenAPI client freshness, and Playwright E2E) on the first PC's self-hosted runner `dev-pc` before merging to `main`. Only the server's `hc-gate`, running `just gate` on each new `main` commit inside a throwaway Incus VM (`ci-base` / `br-ci`), decides what goes live: the first PC is untrusted (`home-cloud` D16/D17) and never holds secrets. A real failing test never gets waived.
+### VIII. One Gate, Run by GitHub — The Gate Is Law
+`just gate` is the one CI definition, and no run uses billed GitHub minutes (the repo is public, so GitHub-hosted runners are free). Every PR MUST pass `just gate` (lint, typechecks, migration checks, pytest, Vitest, Next.js build, OpenAPI client freshness, and Playwright E2E) in GitHub's `gate (just gate)` check before merging to `main`; `main` requires it. Only the push run on `main`, read by the server's `hc-gate` (`home-cloud` D21: all jobs passed on GitHub-hosted runners), decides what goes live. The workflow never receives secrets. A real failing test never gets waived.
 
 ### IX. Boring Technology, Clean Extension Points
 Prefer Django/DRF built-ins, PostgreSQL 17, TipTap/ProseMirror, and mature Python document/image libraries (`python-docx`, `ebooklib`, `WeasyPrint`, `Pillow` + `libraqm0`) over speculative custom frameworks. Design clean seams for deferred capabilities (film, AI node on a second PC, video/audio, desktop sync tool) and document them as **Reserved** without building unused code early (YAGNI). No generic string links between tables; use real foreign keys (ADR-0009).
@@ -57,7 +58,7 @@ Implementation follows the written plan, read in this authority order: constitut
 
 1. Branch per slice: `NNN-slice-name`. Conventional Commits.
 2. Keep `.agents/skills/` + `GEMINI.md` (strictly < 24 KB) and `.claude/skills/` + `CLAUDE.md` in sync.
-3. Before merging any PR to `main`: `just gate` MUST pass (PR check on the first PC's runner `dev-pc`, or the same command in the dev VM until that runner is registered), with measured results recorded in `specs/NNN-*/validation.md`. After the merge, the server's `hc-gate` runs `just gate` on the new `main` commit in a fresh throwaway `ci-base` VM; only that result may ever put a commit live.
+3. Before merging any PR to `main`: `just gate` MUST pass in the PR's GitHub check (run it in the dev VM first for fast feedback), with measured results recorded in `specs/NNN-*/validation.md`. After the merge, GitHub runs it again on the `main` push; `hc-gate` reads that run, and only a passed run may ever put a commit live.
 4. Architectural decisions are recorded as ADRs in `docs/adr/`.
 5. Any change affecting `home-cloud` (PostgreSQL roles, `apps` VM Compose, `edge.json`, `hc-gate`, `hc-watch`) is coordinated and logged in `home-cloud/docs/07-coordination.md`.
 6. Every spec has a "Source documents" section (Principle X); every plan copies exact fields from `docs/domain/*` and lists owned endpoints from `docs/13-api.md` §7.
@@ -67,4 +68,4 @@ Implementation follows the written plan, read in this authority order: constitut
 
 This constitution supersedes ad-hoc preferences. Amendments require a documented rationale, a semantic version bump, and updates to dependent docs. Every `/speckit-plan` MUST include a Constitution Check against Principles I–X.
 
-**Version**: 1.3.1 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-11-22
+**Version**: 1.4.0 | **Ratified**: 2026-11-20 | **Last Amended**: 2026-12-03

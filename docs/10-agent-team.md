@@ -51,5 +51,5 @@ Every agent starts from `docs/guides/00-start-here.md` and the slice's **Read fi
 2. **Execution mode:**
    - Default to `invoke_subagent` for focused single-specialist delegation (low token overhead).
    - Use `/teamwork` (`swarm` with `workspace: "share"`) on heavy parallel slices (`004`, `007`–`009`, `014`–`015`) whenever two write-enabled specialists work concurrently.
-3. **Never skip the independent audit:** `qa-security-reviewer` runs **before** every `hc-gate` throwaway VM run so subtle security, continuity, or Devanagari defects are caught in seconds rather than after a full VM cycle.
+3. **Never skip the independent audit:** `qa-security-reviewer` runs **before** every PR's GitHub CI run so subtle security, continuity, or Devanagari defects are caught in seconds rather than after a full CI cycle.
 4. **Live documentation stays with the Lead:** Only the Main Coordinator updates `docs/08-slice-roadmap.md`, `specs/NNN-*/validation.md`, `GEMINI.md`, `CLAUDE.md`, and merges PRs.

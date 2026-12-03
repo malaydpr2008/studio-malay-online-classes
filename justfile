@@ -1,6 +1,6 @@
 # Story Studio task runner — `just` lists everything. Contract: specs/000-foundation/contracts/just-recipes.md
 # Every recipe except `gate` runs INSIDE the dev VM:  sudo hc-dev exec studio-malay-online-classes -- just <recipe>
-# `gate` needs only Docker, git and just (dev VM, the first PC's runner, the server's hc-gate VM).
+# `gate` needs only Docker, git and just (dev VM, GitHub-hosted runners).
 set shell := ["bash", "-cu"]
 
 export APP_VERSION := `git describe --tags --always --dirty 2>/dev/null || echo dev`

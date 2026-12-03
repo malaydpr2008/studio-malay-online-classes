@@ -1,6 +1,6 @@
 ---
 name: slice-wrapup
-description: Finish a vertical slice after implementation — converge (find and build remaining gaps), run the local deploy gate (`just gate` / `hc-gate` in a throwaway VM, 0 GitHub minutes), write validation.md, update docs and roadmap, open the PR, post gate status, and merge. Use when all tasks of a slice look done, or the user says "wrap up", "finish the slice", "ship it".
+description: Finish a vertical slice after implementation — converge (find and build remaining gaps), run the gate (`just gate` in the dev VM, then GitHub's PR check), write validation.md, update docs and roadmap, open the PR, post gate status, and merge. Use when all tasks of a slice look done, or the user says "wrap up", "finish the slice", "ship it".
 argument-hint: "[NNN] slice number (defaults to the current branch's spec folder)"
 ---
 
@@ -10,7 +10,7 @@ Quality gate first, paperwork second, GitHub last. Never skip a step to save tim
 
 1. **Locate:** spec folder = `specs/<branch name>/`. Every `tasks.md` item should be `[x]` (except explicitly owner-only steps); finish remaining tasks with `/speckit-implement` first.
 2. **Converge & Independent Audit:** run `/speckit-converge` and implement any appended Convergence tasks. Then invoke `qa-security-reviewer` (every slice) plus `ux-architect` / `story-domain-expert` / `film-domain-expert` / `browser` as applicable (per `docs/10-agent-team.md`). Resolve every `BLOCK` finding before running the VM gate.
-3. **Verify (0 billed GitHub minutes, `home-cloud` D20):** the PR check runs `just gate` on the first PC's runner `dev-pc`; merge only when it passes. After the merge, the server's `hc-gate` runs `just gate` on `main` in a throwaway `ci-base` VM, and only its PASS lets the commit go live. Fix any failure and re-run until PASS. Never merge on a real failing test or broken build.
+3. **Verify (`home-cloud` D21):** run `just gate` in the dev VM, then the PR's GitHub check `gate (just gate)` (GitHub-hosted runner) must pass; `main` requires it. After the merge, GitHub runs it again on the `main` push and the server's `hc-gate` reads that run: only a passed run goes live.
 4. **Validation record:** write `specs/<slice>/validation.md`:
    - Success Criteria table: target, verification command, measured result, PASS / FAIL / OWNER.
    - Test totals and gate runtime.

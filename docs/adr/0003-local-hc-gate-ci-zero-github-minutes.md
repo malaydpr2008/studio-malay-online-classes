@@ -1,6 +1,6 @@
 # ADR-0003 · Local Zero-Minute CI via Multi-Repo `hc-gate` (`just gate`)
 
-- **Status:** Accepted; amended 2026-11-21 (PR checks on the first PC, see the end)
+- **Status:** Accepted; amended 2026-11-21 (PR checks on the first PC) and **superseded in practice by Amendment 3 (2026-12-03: GitHub-hosted CI, `home-cloud` D21)**, see the end
 - **Date:** 2026-11-20
 
 ## Context
@@ -24,3 +24,15 @@ The server runs low on memory, so the owner split the work:
 - `just gate` clones `HEAD` to local disk and runs its checks inside throwaway containers that join the gate's own Compose networks (no published database ports), so it behaves the same in the dev VM (rootless Docker), on `dev-pc` and in the `hc-gate` VM, and never collides with the main site's gate.
 - The PR workflow refuses fork PRs (the runner is the owner's PC).
 
+## Amendment 3 (2026-12-03, `home-cloud` D21: the repo is public; CI runs on GitHub)
+The owner made the repo public (history rewritten so no personal email is published; the old repo is the private
+`studio-malay-online-classes-archive`) and moved CI to GitHub's own machines, as for the main site:
+- `.github/workflows/ci.yml` runs `just gate` on **GitHub-hosted runners** (`ubuntu-24.04`, `just` from Ubuntu's
+  package) on every PR and every push to `main`. Public repos use no billed minutes. `main` is protected (ruleset
+  "Protect main": PRs only, no force-push or deletion, check `gate (just gate)` required from GitHub Actions).
+- **Go-live:** `hc-gate` no longer runs a VM. It reads the push run on `main` with no token and accepts a commit only
+  when the run and every job passed on GitHub-hosted runners (`repos.json`: `"check": "github"`,
+  `github_jobs: ["gate"]`). The server's `ci-base` VM is deleted; its code stays in `home-cloud` for switching back.
+- The first PC's runner `dev-pc` is gone (`home-cloud` R26). Development: one dev VM on the server for all projects,
+  kept only while development needs it (owner, 2026-12-03).
+- `just gate` stays the single CI definition and still runs the same in the dev VM.

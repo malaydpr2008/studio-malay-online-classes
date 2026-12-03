@@ -10,7 +10,7 @@
 # Logs: .gate/logs/<step>.log in the repo (hc-gate copies them from there).
 # Check containers join the throwaway stacks' own Docker networks and use service names (postgres, redis,
 # caddy), so the gate publishes no database ports and works with rootless Docker (the dev VM), Docker in WSL
-# (the first PC) and the hc-gate VM alike. Project names differ from the main site's gate (research R2);
+# (GitHub-hosted runners) alike. Project names differ from the main site's gate (research R2);
 # the CI stack's published web/mail ports (GATE_HTTP_PORT=8090, GATE_MAILPIT_PORT=8035) are only for looking.
 set -uo pipefail
 

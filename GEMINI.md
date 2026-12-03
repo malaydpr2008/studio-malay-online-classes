@@ -20,8 +20,8 @@ Specs cite docs as `path §section`. Never build anything marked **Reserved**.
 ## Current status (2026-11-22)
 - **Planning:** complete and implementer-ready — docs `00`–`15`, `docs/domain/00`–`10`, `docs/guides/00`–`04`, ADRs `0001`–`0013`, constitution v1.3.1, 7-agent team.
 - **Order:** novel first (`000`–`013`), comics (`014`–`016`), film (`017`–`019`, deferred), AI node on a second PC (`020`, deferred), video/audio (`021`, blocked until static IP without Cloudflare).
-- **Slice 000 ✅ (2026-11-22):** dev stack in the dev VM (`just dev-up`), `just gate` (13 steps, ~2.5 min warm), PR workflow on `dev-pc` (runner registration pending: owner), `hc-gate` tests Story Studio too (`home-cloud` R24). Dev VM rules: see `docs/09-ops.md` §3.A.
-- **Next slice:** `001` — Accounts, Auth & Universe Workspace. Start with `/slice-kickoff 001`. Its PR may merge only after the `dev-pc` runner checks it.
+- **Slice 000 ✅ (2026-11-22):** dev stack in the dev VM (`just dev-up`), `just gate` (13 steps, ~2.5 min warm), PR workflow (since 2026-12-03 on GitHub-hosted runners; the repo is public), `hc-gate` checks Story Studio too (`home-cloud` R24, D21). Dev VM rules: see `docs/09-ops.md` §3.A.
+- **Next slice:** `001` — Accounts, Auth & Universe Workspace. Start with `/slice-kickoff 001`. Its PR may merge only after GitHub's `gate (just gate)` check passes (required on `main`).
 - **Owner to confirm at Slice 011 kickoff:** Offline Project Folder layout (DRAFT v0 in `docs/14-offline-project-folder.md` §3).
 
 ## Read before touching
@@ -66,15 +66,15 @@ Specs cite docs as `path §section`. Never build anything marked **Reserved**.
 1. One slice at a time with **GitHub Spec Kit**: specs in `specs/NNN-name/`, branch `NNN-name`. Specs list their source docs (`path §section`). PR to `main`; merge only after `just gate` passes.
 2. Skills in `.agents/skills/` (mirrored in `.claude/skills/`):
    - `/slice-kickoff NNN`: `specify → clarify → plan → checklist → tasks → analyze`, wait for approval, then implement story by story.
-   - `/slice-wrapup`: `converge` → local gate (`just gate` / `hc-gate`) → `validation.md` → docs → PR → merge.
+   - `/slice-wrapup`: `converge` → gate (`just gate` in the dev VM, then the PR's GitHub check) → `validation.md` → docs → PR → merge.
    - `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-checklist`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`, `/speckit-converge`.
 
 ## Core Guardrails
 - **API-first:** domain rules (permissions, time math, world state, continuity, exports, imports, comic extraction/layout/lettering) live in Django services, never in React.
 - **One source of truth:** lifecycle, item holders, scene cast, story time are never stored twice (`docs/03-domain-model.md`, last table). Real FKs only; no generic string links.
 - **No video/audio, no AI on this server** (ADR-0011). AI only on a second PC the owner approves; paid AI only with the owner's yes.
-- **CI (0 billed GitHub minutes; `home-cloud` D20):** PR checks run `just gate` on the first PC's runner `dev-pc` (untrusted, D16: tests only, never secrets). The go-live check is the server's `hc-gate` on each new `main` commit in a throwaway `ci-base` VM (shared lock with `malay-online-classes`). Only it decides a deploy (D17).
-- **Keep the Ubuntu host clean:** dev toolchains run in the memory-limited dev VM (`home-cloud` S22), never on the production host.
+- **CI (`home-cloud` D21, 2026-12-03):** the repo is public; `.github/workflows/ci.yml` runs `just gate` on GitHub-hosted runners (free for public repos) on every PR and every push to `main`, and `main` requires that check. The go-live check is the server's `hc-gate` reading the push run on `main` (no token, no VM); `ci-base` is gone. The workflow never gets secrets.
+- **Keep the Ubuntu host clean:** dev toolchains run in the memory-limited dev VM (`home-cloud` S22), never on the production host. **One dev VM for all projects** (owner, 2026-12-03), kept only while development needs it; otherwise it is removed.
 - **Privacy & security:** everything private behind `ProjectMember` scoping (non-members get 404); no public media URLs; imported files are hostile input; never commit `.env` files or secrets.
 - **Unicode / Devanagari:** verify shaping (Noto + HarfBuzz/Pango/Raqm) in editor, exports, and comic lettering.
 - **Simple words** in every report to the owner. Ask before anything that costs money, needs a card, exposes a public endpoint, or deletes data.

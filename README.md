@@ -32,10 +32,10 @@ Open `http://<vm-address>:8180/` (studio) and `http://<vm-address>:8180/api/v1/h
 
 ## Checks
 
-- **PR checks:** `.github/workflows/ci.yml` runs `just gate` on the first PC's runner `dev-pc` (0 billed minutes).
-  One-time setup by the owner: `specs/000-foundation/quickstart.md` §4.
-- **Go-live check:** the server's `hc-gate` runs `just gate` on every new `main` commit in a throwaway VM. Only it
-  decides what goes live.
+- **CI:** `.github/workflows/ci.yml` runs `just gate` on GitHub-hosted runners (free: the repo is public) on every
+  PR and every push to `main`; `main` requires its `gate (just gate)` check.
+- **Go-live check:** the server's `hc-gate` reads the push run on `main` (`home-cloud` D21). Only a passed run goes
+  live.
 
 ## Layout
 

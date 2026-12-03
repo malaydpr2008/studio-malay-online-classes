@@ -1,8 +1,7 @@
-# PR checks (ADR-0003 Amendment, home-cloud D20): one job that runs `just gate` — the one CI definition —
-# on the first PC's self-hosted runner `dev-pc`. Self-hosted runners use no billed GitHub minutes; if that PC is
-# off, the job waits in the queue (it never falls back to a GitHub-hosted runner).
-# The first PC is untrusted (home-cloud D16): this workflow gets no secrets and read-only repo access, and its
-# result never decides a deploy — only the server's hc-gate does (D17).
+# CI (home-cloud D21, 2026-12-03): one job that runs `just gate` — the one CI definition — on a GitHub-hosted
+# runner (fresh Ubuntu 24.04 VM run by GitHub; free for this public repo). It runs on every PR and on every push
+# to main; home-cloud's hc-gate reads the push run on main (no token) and treats a pass as the go-live check.
+# This workflow gets no secrets and read-only repo access. The first PC's runner `dev-pc` is gone (home-cloud R26).
 name: CI
 
 on:
@@ -23,14 +22,15 @@ permissions:
 jobs:
   gate:
     name: gate (just gate)
-    # Never run code from a fork on the owner's PC (a PR can change compose files and Dockerfiles).
-    # Also set: Settings → Actions → General → "Require approval for all outside collaborators".
+    # Outside contributors' runs wait for the owner's approval (Settings → Actions → General); fork PRs are skipped.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, x64, dev-pc]
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: install just (Ubuntu's package, as in home-cloud's gate VM)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq just
       - name: just gate
         run: just gate

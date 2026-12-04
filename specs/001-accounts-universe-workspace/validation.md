@@ -12,7 +12,7 @@
 | SC-004 | Dashboard with 50 universes: first cards < 1 s, bounded queries | ✅ PASS: warm `goto("/")` → first card 312 / 353 / 228 ms (median 312 ms, max 353 ms); list = 6 queries for 50 universes (asserted, `test_list_query_count_is_bounded`); members list 3 + 3 session queries (asserted) | measurement as SC-001; `just api-test` |
 | SC-005 | 0 axe violations on every new screen in 3 themes; keyboard-usable | ✅ PASS: axe in Light, Sepia and Dark on login, code, setup steps 0–2, reset, dashboard (3 views), dialogs, shell, settings, `/me`; 360 × 740 checks (no horizontal scroll, 44 px targets incl. icon-only width) on every screen; focus-return checks after dialogs and card removal | `just web-e2e` (50 passed) |
 | SC-006 | Token text pairs ≥ 4.5:1, UI pairs ≥ 3:1 in 3 themes incl. `on-accent` | ✅ PASS: `tests/tokens-contrast.test.ts` | `just web-test` (228 passed) |
-| SC-007 | `just gate` passes in the dev VM and in the PR's GitHub check | ✅ dev VM: `GATE 704b29a… PASS total 12m13s` (13/13 steps; e2e 9m38s); ⏳ GitHub PR check: recorded on the PR | `.gate/logs/` |
+| SC-007 | `just gate` passes in the dev VM and in the PR's GitHub check | ✅ dev VM: `GATE 704b29a… PASS total 12m13s` (13/13 steps; e2e 9m38s); GitHub PR #4: first run (5558cde) **FAIL in e2e** with no detail (logs stayed on the runner); after `gate.sh` learned to print failed logs on GitHub, run 47443534049 (e30e1d2) **PASS 12m42s** | `.gate/logs/` |
 
 ## Test totals
 
@@ -92,4 +92,5 @@
    - after hours of hot reload the dev `web` container can still reach its 2 GiB limit; restart it before long E2E runs (`docs/09-ops.md`);
    - API hot reloads during an E2E run cause brief 502s;
    - the local E2E runs at `127.0.0.1` (a secure origin), while the gate uses `http://caddy`. A non-localhost local run would catch secure-origin-only bugs earlier.
-5. **Google sign-in** is tested with a dummy provider only. It needs real OAuth credentials at go-live (callback `/_allauth/accounts/google/login/callback/`).
+5. **One unexplained E2E failure on GitHub** (PR #4, first run). The rerun passed, and the dev VM gate passed twice. It is probably a timing flake on the slower runner. From now on GitHub prints the failing tests (`scripts/gate/gate.sh`). If it happens again, read that output and fix the test.
+6. **Google sign-in** is tested with a dummy provider only. It needs real OAuth credentials at go-live (callback `/_allauth/accounts/google/login/callback/`).

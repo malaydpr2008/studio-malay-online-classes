@@ -144,8 +144,9 @@ done
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
   for i in "${!NAMES[@]}"; do
     [ "${RESULTS[$i]}" = FAIL ] || continue
-    echo "::group::last 200 lines of .gate/logs/${NAMES[$i]}.log"
-    tail -n 200 ".gate/logs/${NAMES[$i]}.log" 2>/dev/null || echo "(log missing)"
+    echo "::group::.gate/logs/${NAMES[$i]}.log (health polls dropped, first 4000 lines)"
+    grep -v -E 'GET /(api/v1/health/|healthz) ' ".gate/logs/${NAMES[$i]}.log" 2>/dev/null | head -n 4000 \
+      || echo "(log missing)"
     echo "::endgroup::"
   done
 fi

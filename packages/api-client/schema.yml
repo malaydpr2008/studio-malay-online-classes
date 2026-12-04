@@ -43,6 +43,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/v1/projects/:
+    get:
+      operationId: projects_list
+      description: 'Universes the caller is a member of; cursor-paginated. Default:
+        active ones. `archived=true`: archived ones. `trashed=true`: universes the
+        caller owns that are in Trash, with `purge_after`. Rows never include long
+        text.'
+      summary: My universes
+      parameters:
+      - in: query
+        name: archived
+        schema:
+          type: boolean
+        description: 'true: archived universes only; false (default): active ones
+          only.'
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - -title
+          - -updated_at
+          - title
+          - updated_at
+        description: Sort order (default `-updated_at`). Other values are ignored.
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Title contains this text (any case).
+      - in: query
+        name: trashed
+        schema:
+          type: boolean
+        description: 'true: the universes you own that are in Trash (ignores `archived`).'
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjectListItemList'
+          description: ''
+    post:
+      operationId: projects_create
+      description: The caller becomes its owner; the slug comes from the title. Sending
+        the same client `id` again with the same content returns 200 with the universe;
+        other content (or an id used elsewhere) → 409 `id_conflict`. `film` → 422
+        `module_not_available`.
+      summary: Create a universe
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreateRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+  /api/v1/projects/{project_id}/:
+    get:
+      operationId: projects_retrieve
+      description: Members only; missing, not a member and trashed all answer the
+        same 404.
+      summary: One universe
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+  /api/v1/projects/by-slug/{slug}/:
+    get:
+      operationId: projects_by_slug_retrieve
+      description: Among the universes the caller is a member of, preferring one they
+        own. Trashed universes and non-members → 404.
+      summary: Resolve a universe from its URL slug
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
 components:
   schemas:
     CheckStatusEnum:
@@ -163,6 +298,23 @@ components:
         * `narrow` - Narrow
         * `medium` - Medium
         * `wide` - Wide
+    PaginatedProjectListItemList:
+      type: object
+      required:
+      - results
+      - next
+      - previous
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectListItem'
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
     PreferredThemeEnum:
       enum:
       - light
@@ -173,6 +325,270 @@ components:
         * `light` - Light
         * `sepia` - Sepia
         * `dark` - Dark
+    Project:
+      type: object
+      description: 'Universe detail: the list item plus description, settings and
+        owner.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        subtitle:
+          type: string
+          readOnly: true
+        genres:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        enabled_modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectModuleEnum'
+          readOnly: true
+        default_language:
+          type: string
+          readOnly: true
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        purge_after:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        my_role:
+          allOf:
+          - $ref: '#/components/schemas/ProjectRoleEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        description_json:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        description_text:
+          type: string
+          readOnly: true
+        settings:
+          allOf:
+          - $ref: '#/components/schemas/ProjectSettings'
+          readOnly: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/ProjectOwner'
+          readOnly: true
+      required:
+      - archived_at
+      - created_at
+      - default_language
+      - deleted_at
+      - description_json
+      - description_text
+      - enabled_modules
+      - genres
+      - id
+      - my_role
+      - owner
+      - purge_after
+      - revision
+      - settings
+      - slug
+      - subtitle
+      - title
+      - updated_at
+    ProjectContinuitySettings:
+      type: object
+      properties:
+        state_continuity_gap_minutes:
+          type: integer
+          readOnly: true
+      required:
+      - state_continuity_gap_minutes
+    ProjectCreateRequest:
+      type: object
+      description: |-
+        POST /projects/. Values are normalised here with the service's own rules, so an
+        idempotent repeat compares like with like (research R15); `create_project` checks again.
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        subtitle:
+          type: string
+          maxLength: 300
+        genres:
+          type: array
+          items:
+            type: string
+        default_language:
+          type: string
+          minLength: 1
+          maxLength: 16
+        enabled_modules:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      required:
+      - title
+    ProjectListItem:
+      type: object
+      description: One universe card. `purge_after` is set only for universes in Trash
+        (`trashed=true`).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        subtitle:
+          type: string
+          readOnly: true
+        genres:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        enabled_modules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectModuleEnum'
+          readOnly: true
+        default_language:
+          type: string
+          readOnly: true
+        archived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        purge_after:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        my_role:
+          allOf:
+          - $ref: '#/components/schemas/ProjectRoleEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+      required:
+      - archived_at
+      - created_at
+      - default_language
+      - deleted_at
+      - enabled_modules
+      - genres
+      - id
+      - my_role
+      - purge_after
+      - revision
+      - slug
+      - subtitle
+      - title
+      - updated_at
+    ProjectModuleEnum:
+      enum:
+      - novel
+      - comic
+      - film
+      type: string
+      description: |-
+        * `novel` - Novel
+        * `comic` - Comic
+        * `film` - Film
+    ProjectOwner:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+      required:
+      - display_name
+      - id
+    ProjectRoleEnum:
+      enum:
+      - owner
+      - editor
+      - illustrator
+      - reader
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `editor` - Editor
+        * `illustrator` - Illustrator
+        * `reader` - Reader
+    ProjectSettings:
+      type: object
+      description: '`Project.settings` (docs/domain/01-accounts-projects.md §2). Read-only
+        in Slice 001.'
+      properties:
+        word_count_mode:
+          type: string
+          readOnly: true
+        trash_days:
+          type: integer
+          readOnly: true
+        continuity:
+          allOf:
+          - $ref: '#/components/schemas/ProjectContinuitySettings'
+          readOnly: true
+      required:
+      - continuity
+      - trash_days
+      - word_count_mode
   securitySchemes:
     sessionAuth:
       type: apiKey

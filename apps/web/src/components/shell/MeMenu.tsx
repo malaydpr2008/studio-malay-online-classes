@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ export function MeMenu() {
   const me = useSession();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const name = me.display_name || me.email;
 
   const onSignOut = async () => {
     await signOut();
@@ -29,8 +30,11 @@ export function MeMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" aria-label="Account menu" className="max-w-[60vw]">
-          <span className="truncate">{me.display_name || me.email}</span>
+        {/* the name shown is part of the accessible name (WCAG 2.5.3 label in name) */}
+        <Button variant="ghost" aria-label={`${name}, account menu`} className="max-w-[60vw]">
+          {/* below 640 px only the icon shows (the header is narrow); the name stays in the label */}
+          <UserRound aria-hidden="true" className="sm:hidden" />
+          <span className="hidden max-w-48 truncate sm:inline">{name}</span>
           <ChevronDown aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

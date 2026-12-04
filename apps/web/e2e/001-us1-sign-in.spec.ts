@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   checkA11y,
   checkSmallScreen,
+  gotoReady,
   collectConsoleErrors,
   switchTheme,
   THEMES,
@@ -37,7 +38,7 @@ test.describe("sign-in screens (desktop)", () => {
     const errors = collectConsoleErrors(page);
     for (const theme of THEMES) {
       await presetTheme(page, theme);
-      await page.goto("/auth/login");
+      await gotoReady(page, "/auth/login");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.getByRole("heading", { name: "Sign in to Story Studio" })).toBeVisible();
       await expect(page.getByRole("textbox", { name: "Email" })).toBeFocused();
@@ -57,10 +58,10 @@ test.describe("sign-in screens (desktop)", () => {
   });
 
   test("a studio page sends a signed-out visitor to sign in with next", async ({ page }) => {
-    await page.goto("/?view=archived");
+    await gotoReady(page, "/?view=archived");
     await expect(page).toHaveURL(/\/auth\/login\?next=%2F%3Fview%3Darchived$/);
     await expect(page.getByRole("status").filter({ hasText: "Your session ended" })).toBeVisible();
-    await page.goto("/auth/login?next=//evil.example");
+    await gotoReady(page, "/auth/login?next=//evil.example");
     await expect(page.getByRole("heading", { name: "Sign in to Story Studio" })).toBeVisible();
   });
 
@@ -68,7 +69,7 @@ test.describe("sign-in screens (desktop)", () => {
     page,
   }) => {
     const errors = collectConsoleErrors(page);
-    await page.goto("/auth/login");
+    await gotoReady(page, "/auth/login");
     await submitPassword(page, OWNER);
     await expect(page).toHaveURL(/\/auth\/mfa$/);
     await expect(page.getByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
@@ -99,14 +100,14 @@ test.describe("sign-in screens (desktop)", () => {
 
     await signOutViaMenu(page);
     // the session is gone: studio pages and the API send you back
-    await page.goto("/");
+    await gotoReady(page, "/");
     await expect(page).toHaveURL(/\/auth\/login/);
     expect((await page.request.get("/api/v1/me/")).status()).toBe(401);
     expect(unexpected(errors)).toEqual([]);
   });
 
   test("a wrong code keeps you on the code step (scenario 3)", async ({ page }) => {
-    await page.goto("/auth/login?next=%2F");
+    await gotoReady(page, "/auth/login?next=%2F");
     await submitPassword(page, SECOND);
     await expect(page.getByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
     const current = totp(SECOND.totpSecret!);
@@ -131,7 +132,7 @@ test.describe("sign-in screens (desktop)", () => {
   }) => {
     test.slow(); // up to two TOTP windows
     const errors = collectConsoleErrors(page);
-    await page.goto("/auth/login");
+    await gotoReady(page, "/auth/login");
     await submitPassword(page, FRESH);
     await expect(page).toHaveURL(/\/auth\/mfa\?setup=1$/);
     await expect(page.getByRole("heading", { name: "Confirm your password" })).toBeVisible();
@@ -140,7 +141,7 @@ test.describe("sign-in screens (desktop)", () => {
     const projects = await page.request.get("/api/v1/projects/");
     expect(projects.status()).toBe(403);
     expect(await projects.json()).toMatchObject({ code: "mfa_setup_required" });
-    await page.goto("/");
+    await gotoReady(page, "/");
     await expect(page).toHaveURL(/\/auth\/mfa\?setup=1$/);
 
     // Step 0: confirm the password
@@ -233,12 +234,12 @@ test.describe("sign-in screens (desktop)", () => {
   }) => {
     for (const theme of THEMES) {
       await presetTheme(page, theme);
-      await page.goto("/auth/reset");
+      await gotoReady(page, "/auth/reset");
       await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
       await checkA11y(page);
     }
     for (const email of [OWNER.email, "nobody-here@studio.test"]) {
-      await page.goto("/auth/reset");
+      await gotoReady(page, "/auth/reset");
       await page.getByRole("textbox", { name: "Email" }).fill(email);
       await page.getByRole("button", { name: "Send reset link" }).click();
       const status = page.getByRole("status").filter({ hasText: "If an account uses this email" });
@@ -252,7 +253,7 @@ test.describe("sign-in screens (desktop)", () => {
   });
 
   test("reset link: a bad key is refused; the new-password form works", async ({ page }) => {
-    await page.goto("/auth/reset?key=not-a-real-key");
+    await gotoReady(page, "/auth/reset?key=not-a-real-key");
     await expect(
       page.getByRole("alert").filter({ hasText: "This reset link is invalid or has expired." }),
     ).toBeVisible();
@@ -279,7 +280,7 @@ test.describe("sign-in screens (desktop)", () => {
     });
     for (const theme of THEMES) {
       await presetTheme(page, theme);
-      await page.goto("/auth/reset?key=stubbed-key");
+      await gotoReady(page, "/auth/reset?key=stubbed-key");
       await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
       await checkA11y(page);
     }
@@ -299,8 +300,12 @@ test.describe("sign-in screens (desktop)", () => {
 
   test("the 11th wrong password is refused with 429 (scenario 6)", async ({ page }) => {
     // an address without an account: the limit counts per email, so no real account is locked
-    const victim = { email: "e2e-throttle@studio.test", password: "wrong-password-1" };
-    await page.goto("/auth/login");
+    // a new address each run: the counter never depends on an earlier run or on the seed
+    const victim = {
+      email: `e2e-throttle-${Date.now()}@studio.test`,
+      password: "wrong-password-1",
+    };
+    await gotoReady(page, "/auth/login");
     for (let attempt = 1; attempt <= 11; attempt++) {
       const answer = page.waitForResponse("**/_allauth/browser/v1/auth/login");
       await submitPassword(page, victim);
@@ -328,18 +333,18 @@ test.describe("sign-in screens at 360 × 740", () => {
   test("login, code step and reset fit without horizontal scroll, with 44-px targets", async ({
     page,
   }) => {
-    await page.goto("/auth/login");
+    await gotoReady(page, "/auth/login");
     await expect(page.getByRole("heading", { name: "Sign in to Story Studio" })).toBeVisible();
     await checkSmallScreen(page);
     await checkA11y(page);
 
-    await page.goto("/auth/reset");
+    await gotoReady(page, "/auth/reset");
     await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
     await checkSmallScreen(page);
     await checkA11y(page);
 
     // password only (no code used): the code step
-    await page.goto("/auth/login");
+    await gotoReady(page, "/auth/login");
     await submitPassword(page, OWNER);
     await expect(page.getByRole("heading", { name: "Two-step sign-in" })).toBeVisible();
     await checkSmallScreen(page);

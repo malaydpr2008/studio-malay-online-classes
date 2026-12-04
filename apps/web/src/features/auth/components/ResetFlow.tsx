@@ -58,7 +58,7 @@ function RequestReset() {
           {COPY.resetSent}
         </p>
       ) : (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <Label htmlFor="reset-email">Email</Label>
             <Input
@@ -174,7 +174,11 @@ function SetPassword({ resetKey }: { resetKey: string }) {
   const { ref: cfRef, ...cfField } = register("confirm", { required: true });
   return (
     <AuthCard title="Choose a new password">
-      <form onSubmit={(e) => void handleSubmit(submit)(e)} className="flex flex-col gap-4">
+      <form
+        method="post"
+        onSubmit={(e) => void handleSubmit(submit)(e)}
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-password">New password</Label>
           <Input

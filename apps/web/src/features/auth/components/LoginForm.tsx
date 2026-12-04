@@ -103,7 +103,11 @@ export function LoginForm() {
     <AuthCard title="Sign in to Story Studio">
       {rawNext ? <FormStatus message={COPY.sessionEnded} /> : null}
       {params.get("reset") === "1" ? <FormStatus message={COPY.passwordChanged} /> : null}
-      <form onSubmit={(e) => void handleSubmit(submit)(e)} className="flex flex-col gap-4">
+      <form
+        method="post"
+        onSubmit={(e) => void handleSubmit(submit)(e)}
+        className="flex flex-col gap-4"
+      >
         <div className="flex flex-col gap-2">
           <Label htmlFor="login-email">Email</Label>
           <Input

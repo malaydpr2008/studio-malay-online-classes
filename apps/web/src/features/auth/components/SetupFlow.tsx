@@ -167,7 +167,7 @@ function ConfirmPasswordStep({
       <p className="leading-normal">
         For your safety, enter your password again before setting up two-step sign-in.
       </p>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="reauth-password">Password</Label>
           <PasswordInput
@@ -298,7 +298,7 @@ function ScanStep({
               Copy key
             </Button>
           </div>
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="setup-code">6-digit code from the app</Label>
               <Input

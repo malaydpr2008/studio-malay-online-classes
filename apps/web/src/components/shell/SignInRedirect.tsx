@@ -1,15 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { currentPath, loginPath } from "@/lib/redirects";
 
 /** Not signed in: replace the page with /auth/login?next=<this page>. */
 export function SignInRedirect() {
-  const router = useRouter();
+  // a full navigation: this page has no app state to keep, and it works before the router is ready
   useEffect(() => {
-    router.replace(loginPath(currentPath(window.location)));
-  }, [router]);
+    window.location.replace(loginPath(currentPath(window.location)));
+  }, []);
   return (
     <main id="main" tabIndex={-1} className="p-6">
       <p role="status" className="text-muted">

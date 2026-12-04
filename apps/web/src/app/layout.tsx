@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { HydrationMarker } from "@/components/shell/HydrationMarker";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {children}
         {/* the one toast region (contracts/ui.md §0 Toasts) */}
         <Toaster position="bottom-right" />
+        <HydrationMarker />
       </body>
     </html>
   );

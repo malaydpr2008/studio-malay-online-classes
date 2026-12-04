@@ -7,6 +7,7 @@ const GATE = process.env.CI_GATE === "1";
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
   timeout: GATE ? 120_000 : 60_000,
   expect: { timeout: GATE ? 20_000 : 10_000 },
   fullyParallel: true,

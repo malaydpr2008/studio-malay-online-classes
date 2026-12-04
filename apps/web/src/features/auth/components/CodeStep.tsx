@@ -60,7 +60,7 @@ export function CodeStep({
           ? "Enter one of your recovery codes. Each code works once."
           : "Enter the 6-digit code from your authenticator app."}
       </p>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor={inputId}>{recovery ? "Recovery code" : "Code"}</Label>
           <Input

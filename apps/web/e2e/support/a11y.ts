@@ -4,12 +4,46 @@ import { expect, type Page } from "@playwright/test";
 export const THEMES = ["light", "sepia", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
-/** axe with the WCAG 2.2 AA rule set (docs/07 §8); fails the test on any violation. */
-export async function checkA11y(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(results.violations).toEqual([]);
+/** The page's React code is running (components/shell/HydrationMarker.tsx). */
+export async function waitHydrated(page: Page): Promise<void> {
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+}
+
+/** `page.goto` that returns once the page is hydrated, so forms are never sent before React runs. */
+export async function gotoReady(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await waitHydrated(page);
+}
+
+/**
+ * axe with the WCAG 2.2 AA rule set (docs/07 §8); fails the test on any violation. The dev server
+ * may reload a page once while it compiles a route ("Execution context was destroyed"): then wait
+ * for the reloaded page and check again.
+ * While a modal dialog or menu is open, pass `include` (e.g. "[role=dialog]"): Radix hides the rest
+ * of the page with aria-hidden and traps focus, which axe would report for the skip link behind it.
+ */
+export async function checkA11y(page: Page, options: { include?: string } = {}): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    await waitHydrated(page);
+    try {
+      let builder = new AxeBuilder({ page }).withTags([
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa",
+        "wcag22aa",
+      ]);
+      if (options.include) builder = builder.include(options.include);
+      const results = await builder.analyze();
+      expect(results.violations).toEqual([]);
+      return;
+    } catch (error) {
+      const reloaded =
+        error instanceof Error && /context was destroyed|navigation/i.test(error.message);
+      if (!reloaded || attempt >= 3) throw error;
+      await page.waitForLoadState("load");
+    }
+  }
 }
 
 /** Theme for the next navigations (contracts/ui.md §8: set localStorage before goto). */

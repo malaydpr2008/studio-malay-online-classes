@@ -24,6 +24,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/me/:
+    get:
+      operationId: me_retrieve
+      description: |-
+        Who is signed in. Open to users who have not set up two-step yet (only `IsAuthenticated`),
+        so the web app can see `mfa_enabled: false` and start the setup (spec FR-003; research R5).
+        Anonymous → 401.
+      summary: The signed-in user
+      tags:
+      - accounts
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
 components:
   schemas:
     CheckStatusEnum:
@@ -34,6 +53,44 @@ components:
       description: |-
         * `ok` - ok
         * `error` - error
+    EditorPrefs:
+      type: object
+      description: The documented shape of `User.editor_prefs` (data-model.md §2,
+        Doc issue D8).
+      properties:
+        font:
+          $ref: '#/components/schemas/FontEnum'
+        font_size:
+          type: integer
+          maximum: 28
+          minimum: 14
+        line_height:
+          type: number
+          format: double
+          maximum: 2.2
+          minimum: 1.5
+        page_width:
+          $ref: '#/components/schemas/PageWidthEnum'
+        typewriter_scroll:
+          type: boolean
+      required:
+      - font
+      - font_size
+      - line_height
+      - page_width
+      - typewriter_scroll
+    FontEnum:
+      enum:
+      - literata
+      - source_serif
+      - noto_serif_devanagari
+      - jetbrains_mono
+      type: string
+      description: |-
+        * `literata` - Literata
+        * `source_serif` - Source Serif
+        * `noto_serif_devanagari` - Noto Serif Devanagari
+        * `jetbrains_mono` - JetBrains Mono
     Health:
       type: object
       properties:
@@ -57,3 +114,67 @@ components:
       required:
       - database
       - redis
+    Me:
+      type: object
+      description: |-
+        The signed-in user. `mfa_enabled` is computed from allauth: false means the web app must
+        send the user to two-step setup (spec FR-003; research R5).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+        preferred_theme:
+          allOf:
+          - $ref: '#/components/schemas/PreferredThemeEnum'
+          readOnly: true
+        editor_prefs:
+          allOf:
+          - $ref: '#/components/schemas/EditorPrefs'
+          readOnly: true
+        mfa_enabled:
+          type: boolean
+          readOnly: true
+      required:
+      - display_name
+      - editor_prefs
+      - email
+      - id
+      - mfa_enabled
+      - preferred_theme
+      - timezone
+    PageWidthEnum:
+      enum:
+      - narrow
+      - medium
+      - wide
+      type: string
+      description: |-
+        * `narrow` - Narrow
+        * `medium` - Medium
+        * `wide` - Wide
+    PreferredThemeEnum:
+      enum:
+      - light
+      - sepia
+      - dark
+      type: string
+      description: |-
+        * `light` - Light
+        * `sepia` - Sepia
+        * `dark` - Dark
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

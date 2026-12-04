@@ -1,6 +1,9 @@
 """allauth headless views where our rules are stricter than allauth's defaults.
 
 Mounted before `allauth.headless.urls` (config/urls.py), so these win.
+- `auth/login`: once the wrong-password limit (`login_failed`, research R7) is used up, allauth
+  65.23 answers 400 `too_many_login_attempts`; we answer 429 like every other throttle
+  (spec FR-005, US1 scenario 6).
 - `auth/2fa/authenticate`, `auth/2fa/reauthenticate`: wrong-code throttle per account → 429
   (spec FR-005a; `MFAAdapter.wrong_code_allowed`).
 - `account/authenticators/totp` DELETE: headless does not ask
@@ -10,6 +13,7 @@ Mounted before `allauth.headless.urls` (config/urls.py), so these win.
 from http import HTTPStatus
 from typing import Any
 
+from allauth.headless.account.views import LoginView
 from allauth.headless.base.response import RateLimitResponse
 from allauth.headless.constants import Client
 from allauth.headless.internal.restkit.response import APIResponse, ErrorResponse
@@ -19,6 +23,17 @@ from django.http import HttpRequest, HttpResponse, HttpResponseBase
 from django.urls import URLPattern, path
 
 BROWSER = Client.BROWSER
+
+
+TOO_MANY_LOGIN_ATTEMPTS = "too_many_login_attempts"
+
+
+class ThrottledLoginView(LoginView):
+    def handle_invalid_input(self, input: Any) -> ErrorResponse | HttpResponseBase:
+        codes = {error.code for errors in input.errors.as_data().values() for error in errors}
+        if TOO_MANY_LOGIN_ATTEMPTS in codes:
+            return RateLimitResponse(self.request)
+        return super().handle_invalid_input(input)
 
 
 class _WrongCodeThrottle:
@@ -64,6 +79,7 @@ class RequiredTOTPView(ManageTOTPView):
 
 prefix = f"{BROWSER.value}/v1"
 urlpatterns: list[URLPattern] = [
+    path(f"{prefix}/auth/login", ThrottledLoginView.as_api_view(client=BROWSER)),
     path(
         f"{prefix}/auth/2fa/authenticate",
         ThrottledAuthenticateView.as_api_view(client=BROWSER),

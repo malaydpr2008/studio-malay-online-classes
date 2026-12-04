@@ -204,6 +204,9 @@ MFA_ADAPTER = "accounts.adapters.MFAAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = env("MFA_TOTP_ISSUER", default="Story Studio")
 MFA_RECOVERY_CODE_COUNT = 10
+# Fernet key that encrypts TOTP secrets and recovery-code seeds at rest (MFAAdapter.encrypt).
+# Required wherever two-step is used; production refuses an empty, malformed or known key.
+MFA_ENCRYPTION_KEY = env("MFA_ENCRYPTION_KEY", default="")
 
 HEADLESS_ONLY = True
 HEADLESS_CLIENTS = ("browser",)  # the web app is the only client (cookie session, research R2)

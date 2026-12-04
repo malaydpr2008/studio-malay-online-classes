@@ -9,6 +9,8 @@ ALLOWED_HOSTS = ["testserver", "localhost"]
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+# Fixed, public, test-only Fernet key (guards.py refuses it in production)
+MFA_ENCRYPTION_KEY = "bhs75l_0fyOAYXnfI3t3hSJphaLydVF1PvPLWBC8lTw="
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]  # fast tests only
 # Own key prefix, so tests can clear their keys (rate limits) without touching the dev stack's
 CACHES = {"default": {**CACHES["default"], "KEY_PREFIX": "studio-test"}}

@@ -14,6 +14,7 @@ dependencies = [
     "regex>=2024.11",
     "django-allauth[headless,headless-spec,mfa,socialaccount]~=65.21",
     "django-filter>=25.1",
+    "cryptography>=44",  # Fernet for TOTP secrets at rest (research R5); also pulled in by allauth[mfa]
 ]
 
 [dependency-groups]

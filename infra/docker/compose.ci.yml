@@ -6,6 +6,8 @@ name: studio-ci
 x-api-env: &api-env
   DJANGO_SETTINGS_MODULE: config.settings.ci
   DJANGO_SECRET_KEY: ${CI_DJANGO_SECRET_KEY:-ci-only-not-secret-0123456789-abcdefghijklmnopqrstuvwxyz}
+  # public CI-only key (production refuses it)
+  MFA_ENCRYPTION_KEY: ${CI_MFA_ENCRYPTION_KEY:-N7KJHlSmdo6zIH1T3iIHd6n5M6RLizsu83cn6OKLw-A=}
   # caddy: the gate's browser tests reach the stack by service name on its network
   DJANGO_ALLOWED_HOSTS: api,caddy,localhost,127.0.0.1
   DATABASE_URL: postgres://studio:studio@postgres:5432/studio_db

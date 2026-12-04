@@ -9,6 +9,8 @@ name: studio-dev
 x-api-env: &api-env
   DJANGO_SETTINGS_MODULE: config.settings.dev
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-not-secret-0123456789-abcdefghijklmnopqrstuvwxyz-dev}
+  # public dev-only key (production refuses it): encrypts TOTP secrets at rest (research R5, contracts/env.md)
+  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-zMmY8AcNqvRV4k_e78__IambUU9zqx-3oaC_A5AS7fQ=}
   DJANGO_ALLOWED_HOSTS: "*"
   DATABASE_URL: postgres://studio:studio@postgres:5432/studio_db
   CACHE_URL: redis://redis:6379/3

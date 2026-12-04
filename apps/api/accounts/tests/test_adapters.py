@@ -11,33 +11,10 @@ from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from django.test import Client, RequestFactory
 
 from accounts.adapters import AccountAdapter, MFAAdapter, SocialAccountAdapter
+from accounts.tests.flows import BROWSER, post, signed_in, start_login
 from accounts.tests.totp import fresh_code
 
 pytestmark = pytest.mark.django_db
-BROWSER = "/_allauth/browser/v1"
-
-
-def post(client, path, data):
-    return client.post(f"{BROWSER}{path}", data, content_type="application/json")
-
-
-def start_login(user) -> Client:
-    """Password step done; the account now waits for a two-step code."""
-    client = Client()
-    response = post(client, "/auth/login", {"email": user.email, "password": user.raw_password})
-    assert response.status_code == 401
-    pending = [f["id"] for f in response.json()["data"]["flows"] if f.get("is_pending")]
-    assert pending == ["mfa_authenticate"]
-    return client
-
-
-def signed_in(user) -> Client:
-    client = start_login(user)
-    assert (
-        post(client, "/auth/2fa/authenticate", {"code": fresh_code(user.totp_secret)}).status_code
-        == 200
-    )
-    return client
 
 
 # ── sign-up closed (R6) ───────────────────────────────────────────────────────────────────

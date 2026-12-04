@@ -17,6 +17,27 @@ def _clean_cache():
     redis_cache.delete_pattern("*")
 
 
+@pytest.fixture(scope="session")
+def test_model_tables(django_db_setup, django_db_blocker):
+    """Create the test-only tables of `core/tests/models.py` once per session (they have no
+    migrations). For tests that use the test project API in `core.tests.urls`."""
+    from django.db import connection
+
+    from core.tests.models import TEST_MODELS
+
+    def drop(editor):
+        for model in reversed(TEST_MODELS):
+            editor.execute(f'DROP TABLE IF EXISTS "{model._meta.db_table}" CASCADE')
+
+    with django_db_blocker.unblock(), connection.schema_editor() as editor:
+        drop(editor)
+        for model in TEST_MODELS:
+            editor.create_model(model)
+    yield
+    with django_db_blocker.unblock(), connection.schema_editor() as editor:
+        drop(editor)
+
+
 @pytest.fixture
 def api_client() -> APIClient:
     return APIClient()

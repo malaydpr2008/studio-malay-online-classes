@@ -1,6 +1,8 @@
-"""allauth adapters: sign-up closed, TOTP cannot be switched off, wrong-code throttle.
+"""allauth adapters: sign-up closed, TOTP cannot be switched off, wrong-code throttle,
+two-step secrets encrypted at rest.
 
-Sources: research R5, R6; spec FR-003, FR-005a.
+Sources: research R5, R6; spec FR-003, FR-005a; Constitution VI; contracts/env.md
+(`MFA_ENCRYPTION_KEY`).
 """
 
 from typing import Any
@@ -10,7 +12,9 @@ from allauth.core.internal import ratelimit
 from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.mfa.models import Authenticator
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from cryptography.fernet import Fernet
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
 
 # FR-005a: at most 5 wrong two-step codes (authenticator or recovery) per account in 5 minutes,
@@ -30,7 +34,29 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         return bool(settings.ALLOW_SIGNUPS)
 
 
+def mfa_fernet() -> Fernet:
+    """The cipher for TOTP secrets and recovery-code seeds (key: `MFA_ENCRYPTION_KEY`)."""
+    key = str(getattr(settings, "MFA_ENCRYPTION_KEY", "") or "")
+    if not key:
+        raise ImproperlyConfigured(
+            "MFA_ENCRYPTION_KEY is not set "
+            "(specs/001-accounts-universe-workspace/contracts/env.md)."
+        )
+    try:
+        return Fernet(key.encode())
+    except ValueError as error:
+        raise ImproperlyConfigured("MFA_ENCRYPTION_KEY is not a Fernet key.") from error
+
+
 class MFAAdapter(DefaultMFAAdapter):
+    # allauth stores the TOTP secret and the recovery-code seed through these two hooks, so the
+    # database never holds them in the clear (Constitution VI).
+    def encrypt(self, text: str) -> str:
+        return mfa_fernet().encrypt(text.encode()).decode()
+
+    def decrypt(self, encrypted_text: str) -> str:
+        return mfa_fernet().decrypt(encrypted_text.encode()).decode()
+
     def can_delete_authenticator(self, authenticator: Authenticator) -> bool:
         # Two-step is required for every account (Clarification Q1): TOTP cannot be switched off.
         # Lost device: `manage.py reset_mfa --email …` on the server.

@@ -92,6 +92,8 @@ No app navigation. Only exit: link button "Sign out" at the bottom (ends the ses
 - Success: apply the saved theme, `router.replace(next || "/")`.
 
 ### 2b. First-time setup (`?setup=1`, or whenever the account has no authenticator)
+
+**Step 0 — "Confirm your password"** (only when allauth answers 401 with the pending `reauthenticate` flow, which allauth ≥ 65.20.1 does right after a password sign-in; security fix kept on purpose): h1 "Confirm your password", text "For your safety, enter your password again before setting up two-step sign-in.", field "Password" (`type="password"`, `autoComplete="current-password"`), button "Continue" → `POST /_allauth/browser/v1/auth/reauthenticate`; wrong password "That password didn't work."; success → step 1 (valid 5 minutes; if it expires mid-setup, show step 0 again with the status "Please confirm your password again."). Same step 0 appears in `/me` → Security before showing or making recovery codes when the API answers `reauthenticate` (the code step is offered only when allauth answers `mfa_reauthenticate`).
 ```text
  Step 1 of 2
  ┌ Set up two-step sign-in ─────────────────────────────┐
@@ -255,7 +257,7 @@ Use `getByRole(role, {name})` unless noted. Password inputs have no role: `getBy
 |---|---|
 | Login | heading "Sign in to Story Studio"; textbox "Email"; button "Sign in"; button "Continue with Google" (absent when Google is off); link "Forgot password?"; alert "Too many attempts. Try again later."; no text matching `/sign up\|create account/i` |
 | MFA | heading "Two-step sign-in"; textbox "Code"; button "Verify"; button "Use a recovery code instead"; textbox "Recovery code"; button "Sign out" |
-| MFA setup | heading "Set up two-step sign-in"; img "QR code for your authenticator app"; button "Copy key"; textbox "6-digit code from the app"; button "Confirm"; heading "Save your recovery codes"; list "Recovery codes" (10 listitems); button "Download"; button "Copy all"; checkbox "I have saved my recovery codes"; button "Continue" |
+| MFA setup | heading "Confirm your password" (step 0, when asked); heading "Set up two-step sign-in"; img "QR code for your authenticator app"; button "Copy key"; textbox "6-digit code from the app"; button "Confirm"; heading "Save your recovery codes"; list "Recovery codes" (10 listitems); button "Download"; button "Copy all"; checkbox "I have saved my recovery codes"; button "Continue" |
 | Reset | heading "Reset your password"; button "Send reset link"; status containing "If an account uses this email"; heading "Choose a new password"; button "Save new password" |
 | Dashboard | heading "Universes"; searchbox "Search universes"; tablist "Universe list"; tab "Active"/"Archived"/"Trash"; button "New universe"; dialog "New universe"; textbox "Title"; button "Create"; article "Aryavarta"; link "Aryavarta"; button "Actions for Aryavarta"; menuitem "Open"/"Archive"/"Unarchive"/"Move to Trash"; alertdialog "Move Aryavarta to Trash?"; button "Restore Aryavarta"; button "Delete Aryavarta forever"; alertdialog "Delete Aryavarta forever?"; textbox "Type Aryavarta to confirm"; button "Delete forever"; text "Archived"; text `/^Deletes forever on /` |
 | Shell | banner; button "Switch universe (Aryavarta)"; menuitemradio "Aryavarta" (checked); menuitem "All universes"; button "Account menu"; menuitem "Profile"/"Sign out"; complementary "Binder"; complementary "Inspector"; navigation "Universe"; main heading level 1 "Aryavarta"; link "Universe settings"; status containing "This universe is archived"; button "Unarchive"; heading "Universe not found" |

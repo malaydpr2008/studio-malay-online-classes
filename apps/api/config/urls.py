@@ -3,6 +3,7 @@ from django.urls import URLPattern, URLResolver, include, path
 
 urlpatterns: list[URLPattern | URLResolver] = [
     path("api/v1/", include("core.urls")),
+    path("api/v1/", include("accounts.urls")),
     # allauth headless browser API: /_allauth/browser/v1/… (Caddy routes /_allauth/* here).
     # Our stricter views first (accounts/headless_views.py), then allauth's.
     path("_allauth/", include("accounts.headless_views")),

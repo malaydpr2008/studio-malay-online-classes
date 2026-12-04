@@ -9,17 +9,11 @@ import getpass
 import sys
 from typing import Any
 
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
 from accounts.services import create_user_account
-
-PROD_SETTINGS_MODULE = "config.settings.prod"
-
-
-def running_prod_settings() -> bool:
-    return str(getattr(settings, "SETTINGS_MODULE", "")) == PROD_SETTINGS_MODULE
+from core.environment import running_prod_settings
 
 
 class Command(BaseCommand):

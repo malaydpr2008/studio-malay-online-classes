@@ -8,7 +8,7 @@ import re
 from typing import Any
 from uuid import UUID
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from rest_framework.exceptions import ValidationError
 
 from core.errors import DomainError
@@ -18,6 +18,7 @@ from projects.models import Project, ProjectMember, default_modules
 from projects.slugs import slug_from_title, unique_slug
 
 LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+SLUG_ATTEMPTS = 3  # a concurrent create of the same title may take the slug first
 
 
 def validate_modules(modules: Any) -> list[str]:
@@ -80,13 +81,31 @@ def create_project(
         enabled_modules=validate_modules(
             enabled_modules if enabled_modules is not None else default_modules()
         ),
-        slug=unique_slug(owner, slug_from_title(title)),
     )
     if id is not None:
         project.id = id
-    project.save(force_insert=True)
+    _insert_with_unique_slug(project)
     ProjectMember.objects.create(project=project, user=owner, role=ProjectRole.OWNER)
     return project
+
+
+def _insert_with_unique_slug(project: Project) -> None:
+    """Insert with the first free slug; if another request took it meanwhile (unique
+    `(owner, slug)`), pick the next one. Any other integrity error (e.g. the client `id`
+    already exists) is raised."""
+    base = slug_from_title(project.title)
+    for attempt in range(SLUG_ATTEMPTS):
+        project.slug = unique_slug(project.owner, base)
+        try:
+            with transaction.atomic():
+                project.save(force_insert=True)
+            return
+        except IntegrityError:
+            slug_taken = Project.all_objects.filter(owner=project.owner, slug=project.slug).exclude(
+                pk=project.pk
+            )
+            if attempt == SLUG_ATTEMPTS - 1 or not slug_taken.exists():
+                raise
 
 
 @transaction.atomic

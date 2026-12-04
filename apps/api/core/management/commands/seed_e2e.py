@@ -22,6 +22,10 @@ What every run resets (spec US1; values in `_e2e_users.py`):
   All of them, not only the three accounts', because allauth keys the wrong-password counter
   by request host + email and the per-IP counters by the browser's address, neither of which
   is known here. Non-production stacks only.
+- universes (US2): every universe owned by the three accounts is deleted (with its members), so
+  universes an E2E run created or changed are gone; then the golden universe "Aryavarta"
+  (`/projects/aryavarta`) is built again for `e2e-owner` with `build_golden_universe` — fresh
+  each run, with `e2e-owner` as its only member (`e2e-second` is never a member of it).
 """
 
 from collections.abc import Callable
@@ -34,7 +38,7 @@ from django.db import transaction
 
 from accounts.models import User
 from core.environment import running_prod_settings
-from core.management.commands._e2e_users import E2E_USERS, E2EUser
+from core.management.commands._e2e_users import E2E_OWNER, E2E_USERS, E2EUser
 
 ALLAUTH_RATE_LIMIT_PATTERN = "allauth:rl:*"  # allauth.core.internal.ratelimit.get_cache_key
 
@@ -108,13 +112,36 @@ def clear_rate_limits(context: SeedContext) -> None:
     context.log("cleared sign-in rate limits")
 
 
+def reset_universes(context: SeedContext) -> None:
+    """Delete every universe owned by the E2E accounts (only theirs; see the docstring)."""
+    from projects.models import Project
+
+    owners = [context.users[spec.email] for spec in E2E_USERS]
+    count = Project.all_objects.filter(owner__in=owners).count()
+    Project.all_objects.filter(owner__in=owners).delete()
+    context.log(f"deleted {count} universe(s) of the E2E accounts")
+
+
+def seed_golden_universe(context: SeedContext) -> None:
+    """The golden universe "Aryavarta" for `e2e-owner` (docs/guides/04 §2-§3)."""
+    from core.tests.golden import build_golden_universe
+
+    refs = build_golden_universe(context.users[E2E_OWNER.email])
+    context.log(f"built {refs.project.title} (/projects/{refs.project.slug}) for {E2E_OWNER.email}")
+
+
 SeedStep = Callable[[SeedContext], None]
 # In order. Later user stories append their steps here (see the module docstring).
-SEED_STEPS: tuple[SeedStep, ...] = (seed_users, clear_rate_limits)
+SEED_STEPS: tuple[SeedStep, ...] = (
+    seed_users,
+    clear_rate_limits,
+    reset_universes,
+    seed_golden_universe,
+)
 
 
 class Command(BaseCommand):
-    help = "Seed the E2E accounts (and later the E2E universes). Refused with production settings."
+    help = "Seed the E2E accounts and universes. Refused with production settings."
 
     def handle(self, *args: Any, **options: Any) -> None:
         if running_prod_settings():

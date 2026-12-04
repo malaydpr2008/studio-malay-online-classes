@@ -149,7 +149,12 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
     # one name for the shared "ok"/"error" choice set (health checks)
-    "ENUM_NAME_OVERRIDES": {"CheckStatusEnum": ["ok", "error"]},
+    "ENUM_NAME_OVERRIDES": {
+        "CheckStatusEnum": ["ok", "error"],
+        # one name per choice set, whatever the field is called (`my_role`, `role`, …)
+        "ProjectRoleEnum": "projects.choices.ProjectRole",
+        "ProjectModuleEnum": "projects.choices.ProjectModule",
+    },
 }
 
 # ── Accounts & sign-in (Slice 001; research R1-R8, contracts/env.md) ───────────────────────

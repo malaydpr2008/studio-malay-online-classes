@@ -203,3 +203,87 @@ def test_steps_run_in_order_and_users_come_first():
     for step in seed_e2e.SEED_STEPS:
         step(context)
     assert set(context.users) == {u.email for u in E2E_USERS}
+
+
+# ── universes (US2): golden "Aryavarta" for e2e-owner ─────────────────────────────────────
+
+
+def golden_of(owner):
+    from projects.models import Project
+
+    return Project.all_objects.filter(owner=owner)
+
+
+def test_builds_aryavarta_for_the_owner_only():
+    from projects.models import ProjectMember
+
+    output = run()
+    owner = User.objects.get(email=E2E_OWNER.email)
+    second = User.objects.get(email=E2E_SECOND.email)
+    (project,) = golden_of(owner)
+    assert (project.title, project.slug, project.default_language) == (
+        "Aryavarta",
+        "aryavarta",
+        "en",
+    )
+    assert project.deleted_at is None and project.archived_at is None
+    assert list(ProjectMember.objects.filter(project=project).values_list("user", flat=True)) == [
+        owner.pk
+    ]
+    assert not ProjectMember.objects.filter(user=second).exists()
+    assert "/projects/aryavarta" in output
+
+
+def test_rerun_resets_the_e2e_universes():
+    from django.utils import timezone
+
+    from projects.models import Project, ProjectMember
+    from projects.services import add_member, create_project
+
+    run()
+    owner = User.objects.get(email=E2E_OWNER.email)
+    second = User.objects.get(email=E2E_SECOND.email)
+    golden = golden_of(owner).get()
+    # what an E2E run may leave behind
+    create_project(owner=owner, title="Aryavarta")  # aryavarta-2
+    create_project(owner=second, title="Second's world")
+    add_member(project=golden, user=second, role="reader")
+    Project.objects.filter(pk=golden.pk).update(title="Renamed", archived_at=timezone.now())
+
+    run()
+
+    (project,) = golden_of(owner)
+    assert (project.title, project.slug, project.archived_at) == ("Aryavarta", "aryavarta", None)
+    assert not golden_of(second).exists()
+    assert not ProjectMember.objects.filter(user=second).exists()
+
+
+def test_rerun_rebuilds_a_trashed_golden_universe():
+    from django.utils import timezone
+
+    from projects.models import Project
+
+    run()
+    owner = User.objects.get(email=E2E_OWNER.email)
+    Project.all_objects.filter(owner=owner).update(deleted_at=timezone.now())
+    run()
+    (project,) = golden_of(owner)
+    assert (project.slug, project.deleted_at) == ("aryavarta", None)
+
+
+def test_reset_leaves_other_accounts_universes_alone(project_factory):
+    from projects.models import Project
+
+    keep = project_factory(title="Aryavarta")
+    run()
+    run()
+    assert Project.all_objects.filter(pk=keep.pk).exists()
+
+
+def test_second_account_cannot_open_the_golden_universe():
+    run()
+    client = Client()
+    login(client, E2E_SECOND.email, E2E_SECOND.password)
+    post(client, "/auth/2fa/authenticate", {"code": fresh_code(SECOND_SECRET)})
+    response = client.get("/api/v1/projects/by-slug/aryavarta/")
+    assert response.status_code == 404

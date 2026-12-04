@@ -15,7 +15,11 @@ x-api-env: &api-env
   CELERY_BROKER_URL: redis://redis:6379/4
   EMAIL_URL: smtp://mailpit:1025
   APP_VERSION: dev
+  # reset-password links; `just dev-up` sets it to the dev VM's URL
   SITE_URL: ${SITE_URL:-http://localhost:8180}
+  ALLOW_SIGNUPS: "false"
+  # read-only Django admin for debugging, dev only (prod refuses it: research R12 of Slice 001)
+  ENABLE_ADMIN: "true"
   # the dev VM gets no file events from the host share: the API reloader must poll
   WATCHFILES_FORCE_POLLING: "true"
 
@@ -86,7 +90,8 @@ services:
       context: ../../apps/api
       target: dev
     environment: *api-env
-    command: ["celery", "-A", "config", "worker", "-l", "INFO", "-c", "1"]
+    # -B: Celery beat runs inside the worker (nightly trash purge); schedule file off the shared folder
+    command: ["celery", "-A", "config", "worker", "-B", "-s", "/tmp/celerybeat-schedule", "-l", "INFO", "-c", "1"]
     volumes:
       - ../../apps/api:/app
     depends_on:

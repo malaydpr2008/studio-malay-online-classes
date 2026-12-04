@@ -13,7 +13,10 @@ x-api-env: &api-env
   CELERY_BROKER_URL: redis://redis:6379/4
   EMAIL_URL: smtp://mailpit:1025
   APP_VERSION: ${APP_VERSION:-ci}
+  # reset-password links point where the gate's browser reaches the stack
   SITE_URL: http://caddy
+  ALLOW_SIGNUPS: "false"
+  ENABLE_ADMIN: "false"
 
 services:
   postgres:
@@ -75,7 +78,8 @@ services:
   worker:
     image: studio-api:ci
     environment: *api-env
-    command: ["celery", "-A", "config", "worker", "-l", "INFO", "-c", "1"]
+    # -B: Celery beat runs inside the worker (as in prod, Slice 012)
+    command: ["celery", "-A", "config", "worker", "-B", "-s", "/tmp/celerybeat-schedule", "-l", "INFO", "-c", "1"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }

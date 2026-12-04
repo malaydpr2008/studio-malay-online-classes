@@ -13,6 +13,13 @@ Per the owner's decision (2026-11-20), `studio.malayonlineclasses.in` shares the
 | HDD Storage | `/srv/hdd/media/malay-online-classes/` | `/srv/hdd/media/studio-malay-online-classes/` | Dedicated virtiofs share + separate `restic` backup path |
 | Public Hostname | `malayonlineclasses.in` → `moc-caddy:80` | `studio.malayonlineclasses.in` → `studio-caddy:80` | Routed over a tiny shared edge Docker network (`hc-edge-net`) attached to the existing `cloudflared` tunnel (`moc-prod`) |
 
+### Slice 012 go-live notes (recorded in Slice 001; see `specs/001-accounts-universe-workspace/contracts/env.md`)
+- **Worker runs Celery beat:** the production worker command must keep `-B -s /tmp/celerybeat-schedule` (`celery -A config worker -B -s /tmp/celerybeat-schedule -l INFO -c 1`, as in `compose.dev.yml`/`compose.ci.yml`). Without `-B` the nightly Trash purge never runs. No extra container, no extra RAM.
+- **`ALLOW_SIGNUPS=false`** in `/etc/studio/prod.env`. Public sign-up stays closed; accounts are made with `manage.py create_user`. Turning it on is only the owner's decision.
+- **`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`:** the owner creates a free Google OAuth client (Google Cloud console, no card needed) with redirect URL on `https://studio.malayonlineclasses.in`, and puts both values only in the root-owned mode-600 `/etc/studio/prod.env`. While the id is empty, the Google button is hidden. The CI workflow never gets them.
+- **`ENABLE_ADMIN=false`** (the default). Production settings refuse `true`: Django admin is a password-only login that would skip two-step codes. Admin exists only in the dev stack.
+- **`SITE_URL=https://studio.malayonlineclasses.in`** (reset-password links).
+
 ### Cloudflare Tunnel & DNS Update (`home-cloud/infra/edge/edge.json`)
 When Slice 012 goes live, `home-cloud` adds:
 1. Tunnel ingress rule: `{"hostname": "studio.malayonlineclasses.in", "service": "http://studio-caddy:80"}` (before the final `http_status:404` catch-all).

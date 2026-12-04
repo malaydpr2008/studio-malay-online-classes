@@ -15,6 +15,7 @@ GOOD = {
     "allowed_hosts": ["studio.malayonlineclasses.in"],
     "database_options": {"sslmode": "require"},
     "email_backend": "django.core.mail.backends.smtp.EmailBackend",
+    "enable_admin": False,
 }
 
 
@@ -60,6 +61,11 @@ def test_non_smtp_email_refused():
     )
 
 
+def test_admin_refused_in_production():
+    """Slice 001 research R12: the admin login would bypass two-step."""
+    assert any("ENABLE_ADMIN" in e for e in errors(enable_admin=True))
+
+
 def test_importing_prod_settings_with_unsafe_env_fails():
     api_dir = Path(__file__).resolve().parents[2]
     env = {
@@ -69,6 +75,7 @@ def test_importing_prod_settings_with_unsafe_env_fails():
         "DJANGO_ALLOWED_HOSTS": "*",
         "DATABASE_URL": "postgres://u:p@db:5432/x",
         "EMAIL_URL": "consolemail://",
+        "ENABLE_ADMIN": "true",
     }
     result = subprocess.run(
         [sys.executable, "-c", "import django; django.setup()"],
@@ -81,3 +88,4 @@ def test_importing_prod_settings_with_unsafe_env_fails():
     )
     assert result.returncode != 0
     assert "Unsafe production settings" in result.stderr
+    assert "ENABLE_ADMIN" in result.stderr

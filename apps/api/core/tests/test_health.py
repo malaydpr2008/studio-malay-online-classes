@@ -45,8 +45,9 @@ def test_health_needs_no_login_and_ignores_credentials(api_client):
     assert api_client.get(URL).status_code == 200
 
 
-def test_views_are_closed_unless_they_opt_in():
-    """Default permission is DenyAll until Slice 001 (config/settings/base.py REST_FRAMEWORK)."""
+@pytest.mark.django_db
+def test_other_views_need_sign_in_by_default(api_client):
+    """Default permission is SignedInWithMFA (Slice 001); health/ opts out with AllowAny."""
     from rest_framework.response import Response
     from rest_framework.test import APIRequestFactory
     from rest_framework.views import APIView
@@ -56,4 +57,4 @@ def test_views_are_closed_unless_they_opt_in():
             return Response({"open": True})
 
     response = PlainView.as_view()(APIRequestFactory().get("/x/"))
-    assert response.status_code == 403
+    assert response.status_code == 401

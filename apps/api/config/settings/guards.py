@@ -1,6 +1,7 @@
 """Production refuses to start with unsafe settings.
 
-Sources: docs/09-ops.md §5; specs/000-foundation/research.md R7.
+Sources: docs/09-ops.md §5; specs/000-foundation/research.md R7;
+specs/001-accounts-universe-workspace/research.md R12.
 
 A pure function so tests can check each rule without importing prod.py.
 """
@@ -18,6 +19,7 @@ def production_settings_errors(
     allowed_hosts: Sequence[str],
     database_options: dict[str, object],
     email_backend: str,
+    enable_admin: bool,
 ) -> list[str]:
     errors: list[str] = []
     if debug:
@@ -33,4 +35,7 @@ def production_settings_errors(
         errors.append("DATABASE_URL must end with ?sslmode=require")
     if email_backend != "django.core.mail.backends.smtp.EmailBackend":
         errors.append("EMAIL_URL must be an SMTP URL")
+    if enable_admin:
+        # the admin login is password-only and would bypass two-step (Slice 001 research R12)
+        errors.append("ENABLE_ADMIN must be false in production")
     return errors

@@ -11,11 +11,13 @@ Custom user model from day one (`AUTH_USER_MODEL = "accounts.User"`). Inherits `
 | `display_name` | `str(100)` | Shown in UI and snapshot "created by". |
 | `timezone` | `str(64)` default `"Asia/Kolkata"` | IANA name, validated with `zoneinfo`. |
 | `preferred_theme` | `enum(light\|sepia\|dark)` | |
-| `editor_prefs` | `json` (dict) | Shape: `{"font": "literata\|source_serif\|noto_serif_devanagari\|jetbrains_mono", "font_size": 14..28, "line_height": 1.5..2.2, "page_width": "narrow\|medium\|wide", "typewriter_scroll": bool}`. Unknown keys rejected. |
+| `editor_prefs` | `json` (dict) | Shape: `{"font": "literata\|source_serif\|noto_serif_devanagari\|jetbrains_mono", "font_size": 14..28, "line_height": 1.5..2.2, "page_width": "narrow\|medium\|wide", "typewriter_scroll": bool}`. Defaults: `{"font": "literata", "font_size": 18, "line_height": 1.8, "page_width": "medium", "typewriter_scroll": false}`. Unknown keys rejected. `PATCH /me/` merges the sent keys into the stored dict key by key, then checks the whole dict (so a partial `editor_prefs` is fine). Errors come back under `editor_prefs.<key>`. |
 | `is_active`, `is_staff`, `is_superuser` | bool | Standard. |
 | `date_joined` | `ts` | |
 
 Auth, Google OAuth and TOTP live in `django-allauth` headless tables; do not duplicate them.
+
+**Two-step sign-in is required for all accounts.** A signed-in user without a TOTP authenticator can only reach `GET /me/` (it returns `mfa_enabled: false`) and the allauth setup endpoints; every other `/api/v1/` route (except `health/`) answers 403 `mfa_setup_required`. TOTP secrets are encrypted at rest with `MFA_ENCRYPTION_KEY`.
 
 ## 2. `Project` (`projects`) — shown in the UI as **"Universe"**
 
@@ -34,7 +36,7 @@ A Project is one creative universe (e.g. the whole Harry Potter world). Everythi
 | `cover_asset` | `fk?(media_lib.MediaAsset)` | Added in Slice 006 (migration adds the nullable FK). |
 | `default_language` | `str(16)` default `"en"` | BCP-47 code, e.g. `en`, `hi`, `en-IN`. Used for new works and exports. |
 | `settings` | `json` (dict) | Shape: `{"word_count_mode": "unicode_words", "trash_days": 30, "continuity": {"state_continuity_gap_minutes": 120}}`. |
-| `archived_at` | `ts?` | Archived universes are read-only in the UI and hidden from the main dashboard list. |
+| `archived_at` | `ts?` | Archived universes are read-only (UI and API) and hidden from the main dashboard list. **Archived lock:** while set, every write under the universe answers 409 `project_archived`. Still allowed: archive, unarchive, move to Trash, restore, purge and job cancel. Reads are never blocked. |
 | `deleted_at` | `ts?` | Soft delete (owner only). |
 | `created_at`, `updated_at`, `revision` | | `RevisionedModel`. |
 

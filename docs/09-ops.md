@@ -14,11 +14,15 @@ Per the owner's decision (2026-11-20), `studio.malayonlineclasses.in` shares the
 | Public Hostname | `malayonlineclasses.in` → `moc-caddy:80` | `studio.malayonlineclasses.in` → `studio-caddy:80` | Routed over a tiny shared edge Docker network (`hc-edge-net`) attached to the existing `cloudflared` tunnel (`moc-prod`) |
 
 ### Slice 012 go-live notes (recorded in Slice 001; see `specs/001-accounts-universe-workspace/contracts/env.md`)
-- **Worker runs Celery beat:** the production worker command must keep `-B -s /tmp/celerybeat-schedule` (`celery -A config worker -B -s /tmp/celerybeat-schedule -l INFO -c 1`, as in `compose.dev.yml`/`compose.ci.yml`). Without `-B` the nightly Trash purge never runs. No extra container, no extra RAM.
+- **Worker runs Celery beat embedded (`-B`):** the production worker command must keep `-B -s /tmp/celerybeat-schedule` (`celery -A config worker -B -s /tmp/celerybeat-schedule -l INFO -c 1`, as in `compose.dev.yml`/`compose.ci.yml`). Without `-B` the nightly Trash purge never runs. No extra container, no extra RAM.
 - **`ALLOW_SIGNUPS=false`** in `/etc/studio/prod.env`. Public sign-up stays closed; accounts are made with `manage.py create_user`. Turning it on is only the owner's decision.
 - **`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`:** the owner creates a free Google OAuth client (Google Cloud console, no card needed) with redirect URL on `https://studio.malayonlineclasses.in`, and puts both values only in the root-owned mode-600 `/etc/studio/prod.env`. While the id is empty, the Google button is hidden. The CI workflow never gets them.
 - **`ENABLE_ADMIN=false`** (the default). Production settings refuse `true`: Django admin is a password-only login that would skip two-step codes. Admin exists only in the dev stack.
 - **`SITE_URL=https://studio.malayonlineclasses.in`** (reset-password links).
+- **`MFA_ENCRYPTION_KEY`** (secret, new in Slice 001): a Fernet key that encrypts TOTP secrets and recovery-code seeds at rest. Make one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` and put it only in `/etc/studio/prod.env`. Production settings refuse an empty or malformed key, or the public dev/ci/test keys. If it is lost or changed, every stored two-step secret is unreadable and each user needs `reset_mfa`. Back it up with the other secrets.
+- **Google OAuth callback URL:** in the Google console, add `https://studio.malayonlineclasses.in/_allauth/accounts/google/login/callback/` as the authorised redirect URI.
+- **Other Slice 001 variables:** `MFA_TOTP_ISSUER` (default `Story Studio`), `SESSION_COOKIE_AGE` (default 14 days). Full table with dev/ci/prod values: `specs/001-accounts-universe-workspace/contracts/env.md`; dev defaults: `.env.example`.
+- **Nightly Trash purge:** beat runs `core.tasks.purge_expired_trash` daily at 03:30 Asia/Kolkata. It deletes universes (and, as slices register kinds, other items) trashed longer than `settings.trash_days` (30).
 
 ### Cloudflare Tunnel & DNS Update (`home-cloud/infra/edge/edge.json`)
 When Slice 012 goes live, `home-cloud` adds:
@@ -41,6 +45,7 @@ The production Ubuntu host intentionally has no `docker`, `node`, `pnpm`, or `uv
 - The memory-limited development VM that `home-cloud` S22 builds for the app and Studio (size from S22's measurements; the server is short of memory, D20), mount-sharing `/home/malay-dixit/AI_Lab/studio-malay-online-classes`, runs Docker Compose (`compose.dev.yml`) with hot-reloading Next.js, Django, local Postgres 17, Redis, and Mailpit.
 - Keeps the Ubuntu production host clean. Daily commands: `README.md` ("Daily workflow").
 - **Dev VM rules learned in Slice 000:** programs can't be executed from the shared repo folder ("Bad address") and SQLite databases there fail ("disk I/O error"). So virtualenvs, caches and the gate's work clone live on the VM's own disk or inside containers; the API reloader and Next.js watch by polling (`WATCHFILES_FORCE_POLLING`, `WATCHPACK_POLLING`); web checks run in throwaway containers (`docker compose run`) so they don't share the dev server's memory limit.
+- **Web container memory (Slice 001):** the dev `web` container has `mem_limit: 2048m` (`infra/docker/compose.dev.yml`); at 1200m the E2E compiles got it OOM-killed. After hours of hot reload it can still be killed, so run `just dev-restart` (or `docker compose restart web`) before a long E2E run.
 - Stopped automatically when not coding so it consumes 0 RAM during idle/production hours.
 - **One dev VM for all projects** (owner, 2026-12-03): the app and Studio share it; it stays only while development needs it, otherwise it is removed.
 

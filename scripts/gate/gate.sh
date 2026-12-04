@@ -139,4 +139,14 @@ for i in "${!NAMES[@]}"; do
   [ "${RESULTS[$i]}" = FAIL ] && note="   (see .gate/logs/${NAMES[$i]}.log)"
   printf '  %-4s  %-16s %8s%s\n' "${RESULTS[$i]}" "${NAMES[$i]}" "$(fmt "${TIMES[$i]}")" "$note"
 done
+# On GitHub the .gate/logs files are gone with the runner, so print the end of each failed step's log.
+# The workflow has no secrets; these logs hold only test output (E2E accounts are public test fixtures).
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  for i in "${!NAMES[@]}"; do
+    [ "${RESULTS[$i]}" = FAIL ] || continue
+    echo "::group::last 200 lines of .gate/logs/${NAMES[$i]}.log"
+    tail -n 200 ".gate/logs/${NAMES[$i]}.log" 2>/dev/null || echo "(log missing)"
+    echo "::endgroup::"
+  done
+fi
 exit "$failed"

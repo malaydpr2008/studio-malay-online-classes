@@ -9,6 +9,8 @@ export type UniverseAccess = {
   archived: boolean;
   /** the role table decides; the UI only reads `my_role` (contracts/ui.md §0) */
   canEdit: boolean;
+  /** archive, trash, restore and delete forever are the owner's (contracts/api.md §2) */
+  isOwner: boolean;
 };
 
 const UniverseContext = createContext<UniverseAccess | null>(null);
@@ -24,6 +26,8 @@ export function useUniverse(): UniverseAccess {
 
 export function accessFor(project: Project): UniverseAccess {
   const archived = project.archived_at !== null;
-  const canEdit = !archived && (project.my_role === "owner" || project.my_role === "editor");
-  return { project, archived, canEdit };
+  const isOwner = project.my_role === "owner";
+  // `projects.project` update is the owner's only (contracts/api.md §2: editor `r`)
+  const canEdit = !archived && isOwner;
+  return { project, archived, canEdit, isOwner };
 }

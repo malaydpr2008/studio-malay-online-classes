@@ -62,6 +62,10 @@ export async function switchTheme(page: Page, theme: Theme): Promise<void> {
 
 /** 360-px checks: no horizontal scroll and 44-px targets for visible buttons, links and inputs. */
 export async function checkSmallScreen(page: Page): Promise<void> {
+  // dialogs open with a zoom-in: measure once nothing is animating any more
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollWidth).toBeLessThanOrEqual(360);
   const small = await page.evaluate(() =>

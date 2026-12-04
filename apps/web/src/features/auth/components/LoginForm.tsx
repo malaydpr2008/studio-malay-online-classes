@@ -89,7 +89,8 @@ export function LoginForm() {
       router.replace(mfaPath(next));
       return;
     }
-    if (result.status === 200 && result.isAuthenticated) {
+    // 409: this browser is already signed in (e.g. in another tab): carry on as signed in
+    if ((result.status === 200 && result.isAuthenticated) || result.status === 409) {
       await finishSignIn(next, router.replace);
       return;
     }

@@ -155,6 +155,48 @@ export async function getRecoveryCodes(): Promise<{ codes: string[] | null; resu
   return { codes, result };
 }
 
+/** Recovery-code counts from GET …/account/authenticators (no re-authentication needed). */
+export async function getRecoveryCodeCount(): Promise<{
+  unused: number;
+  total: number;
+} | null> {
+  const result = await call(auth().GET(`${BASE}/account/authenticators`));
+  if (result.status !== 200 || !Array.isArray(result.data)) return null;
+  const entry = (
+    result.data as { type?: string; unused_code_count?: number; total_code_count?: number }[]
+  ).find((a) => a.type === "recovery_codes");
+  if (!entry) return { unused: 0, total: 0 };
+  return { unused: entry.unused_code_count ?? 0, total: entry.total_code_count ?? 0 };
+}
+
+/** A fresh set of recovery codes (the old ones stop working); needs a recent re-authentication. */
+export async function regenerateRecoveryCodes(): Promise<AuthResult> {
+  await ensureCsrf();
+  return call(auth().POST(`${BASE}/account/authenticators/recovery-codes`));
+}
+
+/** Re-authentication with the authenticator code (before showing or making recovery codes). */
+export async function reauthenticate2fa(code: string) {
+  await ensureCsrf();
+  return call(auth().POST(`${BASE}/auth/2fa/reauthenticate`, { body: { code } }));
+}
+
+export type ProviderAccount = { provider: string; uid: string; display: string };
+
+/** Connected social accounts (GET …/account/providers). `null` on failure. */
+export async function getProviderAccounts(): Promise<ProviderAccount[] | null> {
+  const result = await call(auth().GET(`${BASE}/account/providers`));
+  if (result.status !== 200 || !Array.isArray(result.data)) return null;
+  return (result.data as { provider?: { id?: string }; uid?: string; display?: string }[]).map(
+    (a) => ({ provider: a.provider?.id ?? "", uid: a.uid ?? "", display: a.display ?? "" }),
+  );
+}
+
+export async function disconnectProvider(provider: string, account: string) {
+  await ensureCsrf();
+  return call(auth().DELETE(`${BASE}/account/providers`, { body: { provider, account } }));
+}
+
 export async function requestPasswordReset(email: string) {
   await ensureCsrf();
   return call(auth().POST(`${BASE}/auth/password/request`, { body: { email } }));
@@ -187,6 +229,14 @@ export function isNetworkFailure(result: AuthResult): boolean {
 /** allauth asks for the password again before a security change (401 while signed in). */
 export function needsReauthentication(result: AuthResult): boolean {
   return result.status === 401 && result.flows.some((f) => f.id === "reauthenticate");
+}
+
+/** Pure: which re-authentication a 401 asks for: the authenticator code if offered, else password. */
+export function reauthKind(result: AuthResult): "code" | "password" | null {
+  if (result.status !== 401) return null;
+  if (result.flows.some((f) => f.id === "mfa_reauthenticate")) return "code";
+  if (result.flows.some((f) => f.id === "reauthenticate")) return "password";
+  return null;
 }
 
 /** How long a re-authentication counts (allauth ACCOUNT_REAUTHENTICATION_TIMEOUT, 300 s). */

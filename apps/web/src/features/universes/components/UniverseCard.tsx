@@ -3,29 +3,49 @@
 import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSession } from "@/components/shell/SessionGate";
 import type { ProjectListItem } from "../api";
+import { DeleteForeverDialog, MoveToTrashDialog, useUniverseLifecycle } from "./UniverseActions";
 import { absoluteDate, absoluteDateTime, editedLabel, visibleGenres } from "../lib/format";
 
 /** Active/Archived card (contracts/ui.md §4 UniverseCard): the title is a stretched link. */
+/** Called by a card before it leaves the list: returns "focus the right neighbour" (§4 Focus). */
+export type PrepareRemoval = (projectId: string) => () => void;
+
 export function UniverseCard({
   project,
   archivedView,
+  prepareRemoval,
+  onError,
 }: {
   project: ProjectListItem;
   archivedView: boolean;
+  prepareRemoval: PrepareRemoval;
+  onError: (message: string | null) => void;
 }) {
   const me = useSession();
   const router = useRouter();
+  const lifecycle = useUniverseLifecycle();
+  const [trashOpen, setTrashOpen] = useState(false);
+  const actionsRef = useRef<HTMLButtonElement>(null);
+  const archived = archivedView || project.archived_at !== null;
+
+  const toggleArchive = async () => {
+    const focusNext = prepareRemoval(project.id);
+    const error = archived ? await lifecycle.unarchive(project) : await lifecycle.archive(project);
+    onError(error);
+    if (!error) focusNext();
+  };
   const titleId = useId();
   const { shown, more } = visibleGenres(project.genres);
   const href = `/projects/${project.slug}`;
@@ -53,6 +73,7 @@ export function UniverseCard({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
+                ref={actionsRef}
                 variant="ghost"
                 size="icon"
                 className="relative z-10 shrink-0"
@@ -62,12 +83,37 @@ export function UniverseCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {/* Archive / Unarchive / Move to Trash come with Slice 001 US4 (T054) */}
               <DropdownMenuItem className="min-h-11 lg:min-h-9" onSelect={() => router.push(href)}>
                 Open
               </DropdownMenuItem>
+              <DropdownMenuItem
+                className="min-h-11 lg:min-h-9"
+                onSelect={() => void toggleArchive()}
+              >
+                {archived ? "Unarchive" : "Archive"}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                className="min-h-11 lg:min-h-9"
+                onSelect={() => setTrashOpen(true)}
+              >
+                Move to Trash
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+        ) : null}
+        {project.my_role === "owner" ? (
+          <MoveToTrashDialog
+            project={project}
+            open={trashOpen}
+            onOpenChange={setTrashOpen}
+            returnFocusRef={actionsRef}
+            onTrashed={() => {
+              onError(null);
+              prepareRemoval(project.id)();
+            }}
+          />
         ) : null}
       </div>
       {project.subtitle ? (
@@ -78,7 +124,7 @@ export function UniverseCard({
           {project.subtitle}
         </p>
       ) : null}
-      {archivedView || project.archived_at ? (
+      {archived ? (
         <Badge variant="outline" className="relative z-10">
           Archived
         </Badge>
@@ -113,10 +159,29 @@ export function UniverseCard({
   );
 }
 
-/** Trash view card: not a link (trashed universes answer 404). Restore / Delete forever: US4. */
-export function TrashCard({ project }: { project: ProjectListItem }) {
+/** Trash view card: not a link (trashed universes answer 404). Restore / Delete forever (owner). */
+export function TrashCard({
+  project,
+  prepareRemoval,
+  onError,
+}: {
+  project: ProjectListItem;
+  prepareRemoval: PrepareRemoval;
+  onError: (message: string | null) => void;
+}) {
   const me = useSession();
   const titleId = useId();
+  const lifecycle = useUniverseLifecycle();
+  const [purgeOpen, setPurgeOpen] = useState(false);
+  const deleteRef = useRef<HTMLButtonElement>(null);
+
+  const restore = async () => {
+    const focusNext = prepareRemoval(project.id);
+    const error = await lifecycle.restore(project);
+    onError(error);
+    if (!error) focusNext();
+  };
+
   return (
     <article
       aria-labelledby={titleId}
@@ -136,6 +201,37 @@ export function TrashCard({ project }: { project: ProjectListItem }) {
             {absoluteDate(project.purge_after, me.timezone)}
           </time>
         </p>
+      ) : null}
+      {project.my_role === "owner" ? (
+        <div className="mt-auto flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            data-universe-action={project.id}
+            aria-label={`Restore ${project.title}`}
+            onClick={() => void restore()}
+          >
+            Restore
+          </Button>
+          <Button
+            variant="outline"
+            className="border-conflict-error text-conflict-error"
+            ref={deleteRef}
+            onClick={() => setPurgeOpen(true)}
+          >
+            {/* name "Delete {title} forever" built from content: axe wants the visible words in order */}
+            Delete<span className="sr-only"> {project.title}</span> forever
+          </Button>
+          <DeleteForeverDialog
+            project={project}
+            open={purgeOpen}
+            onOpenChange={setPurgeOpen}
+            returnFocusRef={deleteRef}
+            onDeleted={() => {
+              onError(null);
+              prepareRemoval(project.id)();
+            }}
+          />
+        </div>
       ) : null}
     </article>
   );

@@ -53,6 +53,35 @@ export function DashboardView() {
 
   const query = useUniverses(view, q);
   const items = query.data?.pages.flatMap((page) => page.results) ?? [];
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  });
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  /**
+   * Focus after a card leaves the list (contracts/ui.md §4): the next card's link or button, else
+   * the previous one, else the active tab. Neighbours are read now, focus moves when called.
+   */
+  const prepareRemoval = (projectId: string) => {
+    const list = itemsRef.current;
+    const index = list.findIndex((p) => p.id === projectId);
+    const neighbour = list[index + 1] ?? list[index - 1];
+    return () => {
+      const selector = neighbour
+        ? `[data-universe-link="${neighbour.id}"], [data-universe-action="${neighbour.id}"]`
+        : '[role="tab"][aria-selected="true"]';
+      const focus = (tries: number) => {
+        const target = document.querySelector<HTMLElement>(selector);
+        const gone = !document.querySelector(
+          `[data-universe-link="${projectId}"], [data-universe-action="${projectId}"]`,
+        );
+        if (target && gone) target.focus();
+        else if (tries > 0) setTimeout(() => focus(tries - 1), 50);
+      };
+      focus(40);
+    };
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -100,6 +129,9 @@ export function DashboardView() {
           </TabsList>
         </div>
 
+        <div role="alert" className={actionError ? "text-sm text-conflict-error" : undefined}>
+          {actionError}
+        </div>
         {/* one panel per tab (the tabs' aria-controls point at them); only the shown one has content */}
         {UNIVERSE_VIEWS.map((tab) => (
           <TabsContent
@@ -129,12 +161,19 @@ export function DashboardView() {
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {items.map((project) =>
                         view === "trash" ? (
-                          <TrashCard key={project.id} project={project} />
+                          <TrashCard
+                            key={project.id}
+                            project={project}
+                            prepareRemoval={prepareRemoval}
+                            onError={setActionError}
+                          />
                         ) : (
                           <UniverseCard
                             key={project.id}
                             project={project}
                             archivedView={view === "archived"}
+                            prepareRemoval={prepareRemoval}
+                            onError={setActionError}
                           />
                         ),
                       )}

@@ -89,8 +89,8 @@
 - [x] T046 [P] [US3] `projects/tests/test_permissions_projects.py`: per role (owner, editor, illustrator, reader) allowed/denied on retrieve, PATCH, DELETE, archive, unarchive, members list (contracts/api.md §2 rows `projects.project`, `projects.member`) — Source: `docs/13-api.md §6`; spec US3-3, SC-003
 - [x] T047 [US3] PATCH `/projects/{p}/` (`ProjectUpdate`, `revision` required → 400 `revision_required`; stale → 409 `revision_conflict` with full `Project` as `current`; slug rename clash → 409 `slug_taken` `fields.slug`; `description_json` validated → 422 `richtext_invalid`, `description_text` recomputed) in `projects/services.py::update_project` + view; tests in `test_api_projects.py` — Source: `docs/13-api.md §3–§4`; contracts/api.md §1; research R10, R13
 - [x] T048 [US3] `GET /projects/{p}/members/` (array, `Member` shape, ≤ 3 queries) in `projects/views.py`; test — Source: `docs/13-api.md §7.1`; spec FR-027a
-- [ ] T049 [US3] Web: Settings → General form per contracts/ui.md §7 (`app/(studio)/projects/[slug]/settings/{layout,general/page}.tsx`, `features/universes/components/{ProjectGeneralForm,GenresInput}.tsx`, `lib/description.ts` + Vitest), revision conflict alert ("Changed elsewhere", Reload / Overwrite with mine), read-only `<dl>` for non-editors — Source: contracts/ui.md §7; playbook §4
-- [ ] T050 [P] [US3] E2E `e2e/001-us3-privacy.spec.ts`: second user sees "Universe not found" for `/projects/aryavarta`; two tabs edit subtitle → "Changed elsewhere" → Reload keeps edits → save — Source: spec US3-2/4
+- [x] T049 [US3] Web: Settings → General form per contracts/ui.md §7 (`app/(studio)/projects/[slug]/settings/{layout,general/page}.tsx`, `features/universes/components/{ProjectGeneralForm,GenresInput}.tsx`, `lib/description.ts` + Vitest), revision conflict alert ("Changed elsewhere", Reload / Overwrite with mine), read-only `<dl>` for non-editors — Source: contracts/ui.md §7; playbook §4
+- [x] T050 [P] [US3] E2E `e2e/001-us3-privacy.spec.ts`: second user sees "Universe not found" for `/projects/aryavarta`; two tabs edit subtitle → "Changed elsewhere" → Reload keeps edits → save — Source: spec US3-2/4
 
 **Checkpoint**: commit `feat: role table, error shape and revision conflicts (001 US3)`.
 
@@ -101,8 +101,8 @@
 - [x] T051 [P] [US4] Tests in `projects/tests/test_services_projects.py`: archive/unarchive/trash/restore state table of data-model.md §3 (each bumps `revision`; restore keeps `archived_at`); archived → PATCH 409 `project_archived`, archive actions still allowed; purge needs exact NFC title (case/space sensitive) else 422 `purge_confirmation_mismatch`; purge cascades and queues `delete_project_media` on commit; nightly purge removes `deleted_at` strictly older than 30 days, keeps 29 days — Source: data-model.md §3; spec US4, FR-016, FR-017, FR-017a
 - [x] T052 [US4] Implement `archive_project`, `unarchive_project`, `trash_project`, `restore_project`, `purge_project` in `projects/services.py`; actions `archive/`, `unarchive/`, `restore/`, `purge/` and `DELETE` in `projects/views.py` (restore/purge look up `Project.all_objects.filter(id=…, owner=request.user)` else 404); `trashed=true` list with `purge_after`; `projects/tasks.py::delete_project_media` (UUID-built path, 3 retries, logs) — Source: plan Endpoints; research R11, R14; data-model.md §3
 - [x] T053 [US4] `core/tasks.py::purge_expired_trash` (projects + trash registry) wired in `CELERY_BEAT_SCHEDULE`; test with frozen time — Source: research R11; spec FR-017a
-- [ ] T054 [US4] Web: card menus and Trash view actions on the dashboard (Archive/Unarchive with Undo toast, Move to Trash alert-dialog, Restore, Delete forever with typed title), Danger zone in Settings → General, `ReadOnlyNotice` + Unarchive in the shell, 409 `project_archived` handling — Source: contracts/ui.md §4, §6, §7
-- [ ] T055 [P] [US4] E2E `e2e/001-us4-archive-trash.spec.ts`: spec US4 scenarios 1–5, 8 (reader controls hidden: `e2e-second` opens "Reader Check"), focus after card removal; `checkA11y()` on alert-dialogs — Source: spec US4; contracts/ui.md §8
+- [x] T054 [US4] Web: card menus and Trash view actions on the dashboard (Archive/Unarchive with Undo toast, Move to Trash alert-dialog, Restore, Delete forever with typed title), Danger zone in Settings → General, `ReadOnlyNotice` + Unarchive in the shell, 409 `project_archived` handling — Source: contracts/ui.md §4, §6, §7
+- [x] T055 [P] [US4] E2E `e2e/001-us4-archive-trash.spec.ts`: spec US4 scenarios 1–5, 8 (reader controls hidden: `e2e-second` opens "Reader Check"), focus after card removal; `checkA11y()` on alert-dialogs — Source: spec US4; contracts/ui.md §8
 
 **Checkpoint**: commit `feat: archive, trash and restore universes (001 US4)`.
 
@@ -113,7 +113,7 @@
 - [x] T056 [P] [US6] `core/models.py::BackgroundJob` exactly per data-model.md §5 (`job_kind` 11 values, `status` default `queued`, `progress` 0–100 check, `error_code` "str?(64)", `output_filename` "str?(255)", `output_size_bytes` "bigint?", timestamps), `core/choices.py`, migration `core/0002`; `core/jobs.py` helpers + `core/tests/test_jobs.py` — Source: `docs/domain/08-jobs-exports-imports.md §1`; data-model.md §5
 - [x] T057 [US6] Job endpoints `GET /projects/{p}/jobs/{id}/`, `GET …/download/` (`X-Accel-Redirect: /internal-media/<project_id>/jobs/<job_id>/<file>`, `Content-Disposition` RFC 6266; 404 unless succeeded, has output, not expired), `POST …/cancel/` (owner, editor, requester; finished job unchanged, 200) in `core/views.py` + tests incl. other-project job → 404 — Source: `docs/13-api.md §7.1`; data-model.md §5; spec D9
 - [x] T058 [P] [US6] `core/trash.py` registry (data-model.md §6) + `GET/POST /projects/{p}/trash/`, `trash/restore/`, `trash/purge/` views (empty list; unknown kind → 400 `fields.kind`; reader 403) + tests with a test-only registered kind proving restore needs `d`, purge needs `p` — Source: `docs/13-api.md §7.1`; contracts/api.md §2; data-model.md §6
-- [ ] T059 [US6] Web: Settings → Trash page per contracts/ui.md §7 (empty state) — Source: contracts/ui.md §7
+- [x] T059 [US6] Web: Settings → Trash page per contracts/ui.md §7 (empty state) — Source: contracts/ui.md §7
 - [x] T060 [US6] `just gen-client` again; commit client changes — Source: `docs/13-api.md §1`
 
 **Checkpoint**: commit `feat: background jobs and trash registry (001 US6)`.
@@ -124,8 +124,8 @@
 
 - [x] T061 [P] [US5] Tests `accounts/tests/test_api_me.py`: PATCH `display_name` (≤ 100), `timezone` (`Mars/Olympus` → 400, `Asia/Kolkata` ok), `preferred_theme`, `editor_prefs` partial merge, `font_size` 40 → 400, unknown key → 400, `email`/`mfa_enabled` read-only; user without TOTP → 403 on PATCH — Source: `docs/domain/01 §1`; data-model.md §2; spec US5
 - [x] T062 [US5] `accounts/services.py::update_me` + `PATCH /me/` (`me_partial_update`) — Source: contracts/api.md §3
-- [ ] T063 [US5] Web `/me` per contracts/ui.md §5 (Profile, Appearance with live preview, Time zone combobox, Editor with preview, Security with recovery-code count/show/regenerate, Connected accounts) in `app/(studio)/me/page.tsx` + `features/me/`; `ThemeSwitcher` PATCHes `/me/` when signed in — Source: contracts/ui.md §5; research R9
-- [ ] T064 [P] [US5] E2E `e2e/001-us5-profile.spec.ts`: Sepia persists across a new browser context; invalid time zone search shows "No time zone matches."; recovery codes shown after code; `checkA11y()` in 3 themes and 360 px — Source: spec US5; contracts/ui.md §8
+- [x] T063 [US5] Web `/me` per contracts/ui.md §5 (Profile, Appearance with live preview, Time zone combobox, Editor with preview, Security with recovery-code count/show/regenerate, Connected accounts) in `app/(studio)/me/page.tsx` + `features/me/`; `ThemeSwitcher` PATCHes `/me/` when signed in — Source: contracts/ui.md §5; research R9
+- [x] T064 [P] [US5] E2E `e2e/001-us5-profile.spec.ts`: Sepia persists across a new browser context; invalid time zone search shows "No time zone matches."; recovery codes shown after code; `checkA11y()` in 3 themes and 360 px — Source: spec US5; contracts/ui.md §8
 
 **Checkpoint**: commit `feat: profile and preferences (001 US5)`.
 

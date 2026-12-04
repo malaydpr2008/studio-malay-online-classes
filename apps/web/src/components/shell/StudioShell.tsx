@@ -19,6 +19,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
+import { useUniverseLifecycle } from "@/features/universes/components/UniverseActions";
 import { cn } from "@/lib/utils";
 import { BinderNav } from "./Binder";
 import { InspectorDetails } from "./Inspector";
@@ -36,7 +37,7 @@ const drawerClass =
  * (dialogs: Escape or Close returns focus to the button that opened them).
  */
 export function StudioShell({ children }: { children: ReactNode }) {
-  const { project, archived } = useUniverse();
+  const { project, archived, isOwner } = useUniverse();
   const pathname = usePathname();
   const onSettings = pathname.includes("/settings");
   const [panes, setPane] = usePanes();
@@ -88,8 +89,12 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <MeMenu />
         </div>
       </header>
-      {/* archived / reader notice; the Unarchive action comes with US4 (T054) */}
-      {notice ? <ReadOnlyNotice message={notice} /> : null}
+      {notice ? (
+        <ReadOnlyNotice
+          message={notice}
+          action={archived && isOwner ? <UnarchiveAction /> : undefined}
+        />
+      ) : null}
 
       <div className="flex flex-1">
         <aside
@@ -158,5 +163,44 @@ export function StudioShell({ children }: { children: ReactNode }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** "Unarchive" in the archived notice (owner): toast, notice gone, focus the page's h1. */
+function UnarchiveAction() {
+  const { project } = useUniverse();
+  const lifecycle = useUniverseLifecycle();
+  const [error, setError] = useState<string | null>(null);
+  const run = async () => {
+    setError(null);
+    const failed = await lifecycle.unarchive(project);
+    if (failed) {
+      setError(failed);
+      return;
+    }
+    setTimeout(() => {
+      const h1 = document.querySelector<HTMLElement>("#main h1");
+      if (!h1) return;
+      h1.tabIndex = -1;
+      h1.focus();
+    }, 0);
+  };
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className="min-h-11 lg:min-h-8"
+        disabled={lifecycle.pending}
+        onClick={() => void run()}
+      >
+        Unarchive
+      </Button>
+      {error ? (
+        <p role="alert" className="text-conflict-error">
+          {error}
+        </p>
+      ) : null}
+    </>
   );
 }

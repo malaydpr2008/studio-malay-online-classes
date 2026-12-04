@@ -12,6 +12,10 @@ const ROUTES = [
   "/auth/reset?key=warm-up",
   "/",
   "/projects/warm-up",
+  "/projects/warm-up/settings",
+  "/projects/warm-up/settings/general",
+  "/projects/warm-up/settings/trash",
+  "/me",
 ];
 
 export default async function globalSetup(config: FullConfig): Promise<void> {

@@ -169,8 +169,8 @@ export function StudioShell({ children }: { children: ReactNode }) {
 /** "Unarchive" in the archived notice (owner): toast, notice gone, focus the page's h1. */
 function UnarchiveAction() {
   const { project } = useUniverse();
-  const lifecycle = useUniverseLifecycle();
   const [error, setError] = useState<string | null>(null);
+  const lifecycle = useUniverseLifecycle(setError);
   const run = async () => {
     setError(null);
     const failed = await lifecycle.unarchive(project);

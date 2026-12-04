@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupCard } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -27,7 +28,6 @@ import {
   type FontValue,
   type PageWidthValue,
 } from "../lib/prefs";
-import { OptionCards } from "./OptionCards";
 import { InlineAlert, PreviewLines, saveButtonClass, saveRowClass, Section } from "./Section";
 
 type Errors = Partial<Record<"font" | "font_size" | "line_height" | "page_width", string>>;
@@ -161,12 +161,18 @@ export function EditorSection({ saved }: { saved: EditorPrefs }) {
           <span className="text-sm font-medium" aria-hidden="true">
             Page width
           </span>
-          <OptionCards
-            label="Page width"
+          <RadioGroup
+            aria-label="Page width"
             value={pageWidth}
-            onChange={setPageWidth}
-            options={PAGE_WIDTHS.map((w) => ({ value: w.value, label: w.label }))}
-          />
+            onValueChange={(v) => setPageWidth(v as PageWidthValue)}
+            className="flex flex-wrap gap-2"
+          >
+            {PAGE_WIDTHS.map((w) => (
+              <RadioGroupCard key={w.value} value={w.value}>
+                {w.label}
+              </RadioGroupCard>
+            ))}
+          </RadioGroup>
           {errorLine("page_width")}
         </div>
         <div className="flex flex-col gap-1">

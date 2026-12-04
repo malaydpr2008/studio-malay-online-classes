@@ -62,8 +62,12 @@ export function GenresInput({
         <ul aria-label="Genres" className="flex flex-wrap gap-2">
           {value.map((g) => (
             <li key={g}>
-              <Badge variant="secondary" className="gap-0 py-0 pr-0 text-sm" lang={lang}>
-                {g}
+              <Badge
+                variant="secondary"
+                className="max-w-full gap-0 py-0 pr-0 text-sm whitespace-normal"
+                lang={lang}
+              >
+                <span className="min-w-0 [overflow-wrap:anywhere]">{g}</span>
                 <button
                   type="button"
                   aria-label={`Remove genre ${g}`}

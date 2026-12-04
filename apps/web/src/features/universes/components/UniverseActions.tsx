@@ -44,11 +44,18 @@ export function trashDays(project: { settings?: { trash_days?: number } }): numb
   return project.settings?.trash_days ?? 30;
 }
 
+/** An Undo that failed: a toast plus the caller's inline place (toasts are never the only place). */
+function undoFailed(error: unknown, onUndoError?: (message: string) => void): void {
+  const message = `Undo failed. ${errorMessage(error)}`;
+  toast.error(message);
+  onUndoError?.(message);
+}
+
 /**
  * Archive / Unarchive / Restore with the toasts of contracts/ui.md §4 (Undo on archive and
  * unarchive). Errors are returned for the caller to show inline (toasts are never the only place).
  */
-export function useUniverseLifecycle() {
+export function useUniverseLifecycle(onUndoError?: (message: string) => void) {
   const archive = useUniverseAction("archive");
   const unarchive = useUniverseAction("unarchive");
   const restore = useUniverseAction("restore");
@@ -78,9 +85,13 @@ export function useUniverseLifecycle() {
 
   return {
     archive: (p: Target) =>
-      run(archive, p.id, "Archived", () => unarchive.mutateAsync(p.id).catch(() => undefined)),
+      run(archive, p.id, "Archived", () =>
+        unarchive.mutateAsync(p.id).catch((e: unknown) => undoFailed(e, onUndoError)),
+      ),
     unarchive: (p: Target) =>
-      run(unarchive, p.id, "Unarchived", () => archive.mutateAsync(p.id).catch(() => undefined)),
+      run(unarchive, p.id, "Unarchived", () =>
+        archive.mutateAsync(p.id).catch((e: unknown) => undoFailed(e, onUndoError)),
+      ),
     restore: (p: Target) => run(restore, p.id, "Restored"),
     pending: archive.isPending || unarchive.isPending || restore.isPending,
   };
@@ -92,12 +103,15 @@ export function MoveToTrashDialog({
   open,
   onOpenChange,
   onTrashed,
+  onUndoError,
   returnFocusRef,
 }: {
   project: Target;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onTrashed: () => void;
+  /** where a failed "Undo" (restore) is shown besides the toast */
+  onUndoError?: (message: string) => void;
   /** the button that opened the dialog (there is no Radix trigger: menus and cards open it) */
   returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
@@ -116,7 +130,8 @@ export function MoveToTrashDialog({
         duration: UNDO_MS,
         action: {
           label: "Undo",
-          onClick: () => void restore.mutateAsync(project.id).catch(() => undefined),
+          onClick: () =>
+            void restore.mutateAsync(project.id).catch((e: unknown) => undoFailed(e, onUndoError)),
         },
       });
     } catch (e) {

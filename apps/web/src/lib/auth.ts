@@ -239,7 +239,10 @@ export function needsReauthentication(result: AuthResult): boolean {
 export function authFailure(result: AuthResult): ApiError {
   if (isNetworkFailure(result)) return networkError();
   if (isRateLimited(result))
-    return new ApiError(429, { type: "rate_limited", detail: "Too many attempts. Try again later." });
+    return new ApiError(429, {
+      type: "rate_limited",
+      detail: "Too many attempts. Try again later.",
+    });
   return new ApiError(result.status, {
     detail: result.errors[0]?.message || "Something went wrong. Try again.",
   });

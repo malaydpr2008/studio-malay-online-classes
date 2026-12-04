@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/components/ui/ErrorState";
+import { RadioGroup, RadioGroupCard } from "@/components/ui/radio-group";
 import { applyTheme, useDocumentTheme } from "@/components/ui/ThemeSwitcher";
 import { THEMES, TOKENS, type Theme } from "@/styles/tokens";
 import { useUpdateMe } from "../api";
-import { OptionCards } from "./OptionCards";
 import { InlineAlert, PreviewLines, Section } from "./Section";
 
 const LABELS: Record<Theme, string> = { light: "Light", sepia: "Sepia", dark: "Dark" };
@@ -33,14 +33,14 @@ export function AppearanceSection({ saved }: { saved: string }) {
 
   return (
     <Section title="Appearance">
-      <OptionCards
-        label="Theme"
+      <RadioGroup
+        aria-label="Theme"
         value={current}
-        onChange={(t) => void choose(t)}
-        options={THEMES.map((t) => ({
-          value: t,
-          label: LABELS[t],
-          extra: (
+        onValueChange={(t) => void choose(t as Theme)}
+        className="flex flex-wrap gap-2"
+      >
+        {THEMES.map((t) => (
+          <RadioGroupCard key={t} value={t}>
             <span
               aria-hidden="true"
               // each swatch shows its own theme's paper and ink (values from the token mirror)
@@ -53,9 +53,10 @@ export function AppearanceSection({ saved }: { saved: string }) {
             >
               A
             </span>
-          ),
-        }))}
-      />
+            {LABELS[t]}
+          </RadioGroupCard>
+        ))}
+      </RadioGroup>
       <InlineAlert message={error} />
       <figure
         aria-label="Theme preview"

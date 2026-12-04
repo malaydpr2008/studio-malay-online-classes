@@ -71,7 +71,9 @@ export async function checkSmallScreen(page: Page): Promise<void> {
   const small = await page.evaluate(() =>
     Array.from(document.querySelectorAll<HTMLElement>("button, a[href], input, [role=checkbox]"))
       .filter((el) => {
-        const r = el.getBoundingClientRect();
+        // a small box inside a label counts with the label's hit area (e.g. "I have saved…")
+        const label = el.getAttribute("role") === "checkbox" ? el.closest("label") : null;
+        const r = (label ?? el).getBoundingClientRect();
         const style = getComputedStyle(el);
         const hidden =
           r.width === 0 ||
@@ -79,7 +81,9 @@ export async function checkSmallScreen(page: Page): Promise<void> {
           el.closest(".sr-only") !== null ||
           el.classList.contains("sr-only") ||
           (el instanceof HTMLInputElement && el.type === "hidden");
-        return !hidden && r.height < 44;
+        // icon-only controls (no visible text) must also be 44 px wide
+        const iconOnly = !(el.textContent ?? "").trim() && el.tagName !== "INPUT";
+        return !hidden && (r.height < 44 || (iconOnly && r.width < 44));
       })
       .map(
         (el) =>
@@ -97,4 +101,15 @@ export function collectConsoleErrors(page: Page): string[] {
   });
   page.on("pageerror", (err) => errors.push(err.message));
   return errors;
+}
+
+/** `checkSmallScreen` at 360 × 740 for the page as it is now, then the old viewport again. */
+export async function checkAtSmallScreen(page: Page): Promise<void> {
+  const before = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 740 });
+  try {
+    await checkSmallScreen(page);
+  } finally {
+    if (before) await page.setViewportSize(before);
+  }
 }

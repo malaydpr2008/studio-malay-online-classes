@@ -80,7 +80,7 @@ asOwner.describe("profile (desktop)", () => {
   asOwner("an unknown time zone finds nothing; Asia/Kolkata saves (US5-2)", async ({ page }) => {
     const errors = collectConsoleErrors(page);
     await openMe(page);
-    const trigger = page.getByRole("combobox", { name: /Time zone/ });
+    const trigger = page.getByRole("combobox", { name: /^Time zone/ });
     await trigger.click();
     const search = page.getByPlaceholder("Search time zones");
     await search.fill("Mars/Olympus");

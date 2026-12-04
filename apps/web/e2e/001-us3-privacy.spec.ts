@@ -199,4 +199,23 @@ asOwner.describe("settings at 360 × 740", () => {
     await checkSmallScreen(page);
     await checkA11y(page);
   });
+
+  asOwner(
+    "a 60-character title fits the top bar; the account menu still works",
+    async ({ page }) => {
+      await gotoReady(page, "/");
+      const title =
+        `Long ${"monsoon chronicle ".repeat(4)}`.slice(0, 54) + uniqueTitle("").slice(-6);
+      expect(title.length).toBe(60);
+      const universe = await createUniverseViaApi(page, title);
+      await gotoReady(page, `/projects/${universe.slug}`);
+      const switcher = page.getByRole("button", { name: `Switch universe: ${title}` });
+      await expect(switcher).toBeVisible();
+      await expect(switcher).toHaveAttribute("title", title);
+      await checkSmallScreen(page);
+      await page.getByRole("button", { name: `${OWNER.displayName}, account menu` }).click();
+      await expect(page.getByRole("menuitem", { name: "Profile" })).toBeVisible();
+      await page.keyboard.press("Escape");
+    },
+  );
 });

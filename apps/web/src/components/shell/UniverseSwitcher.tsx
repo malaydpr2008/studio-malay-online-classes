@@ -29,9 +29,11 @@ export function UniverseSwitcher() {
         <Button
           variant="ghost"
           aria-label={`Switch universe: ${project.title}`}
+          title={project.title}
           className="max-w-[50vw] min-w-0 font-serif text-base lg:max-w-md"
         >
-          <span lang={project.default_language} className="min-w-0 leading-normal break-words">
+          {/* one line, cut with an ellipsis (the button is nowrap); leading-normal keeps matras */}
+          <span lang={project.default_language} className="min-w-0 truncate leading-normal">
             {project.title}
           </span>
           <ChevronDown aria-hidden="true" />

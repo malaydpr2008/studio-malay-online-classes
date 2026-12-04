@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   checkA11y,
+  checkAtSmallScreen,
   checkSmallScreen,
   gotoReady,
   collectConsoleErrors,
@@ -147,6 +148,7 @@ test.describe("sign-in screens (desktop)", () => {
     // Step 0: confirm the password
     const heading0 = page.getByRole("heading", { name: "Confirm your password" });
     await expect(heading0).toBeFocused();
+    await checkAtSmallScreen(page);
     for (const theme of THEMES) {
       await switchTheme(page, theme);
       await checkA11y(page);
@@ -165,6 +167,7 @@ test.describe("sign-in screens (desktop)", () => {
       page.getByRole("img", { name: "QR code for your authenticator app" }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy key" })).toBeVisible();
+    await checkAtSmallScreen(page);
     for (const theme of THEMES) {
       await switchTheme(page, theme);
       await checkA11y(page);
@@ -190,6 +193,8 @@ test.describe("sign-in screens (desktop)", () => {
     const codes = await list.getByRole("listitem").allInnerTexts();
     await expect(page.getByRole("button", { name: "Download" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Copy all" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await checkAtSmallScreen(page);
     for (const theme of THEMES) {
       await switchTheme(page, theme);
       await checkA11y(page);

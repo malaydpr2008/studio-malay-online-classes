@@ -97,3 +97,20 @@ describe("filterTimeZones", () => {
     expect(filterTimeZones(zones, "Mars/Olympus")).toEqual([]);
   });
 });
+
+describe("authFailure", () => {
+  it("maps no response, rate limits and allauth messages", async () => {
+    const { authFailure } = await import("@/lib/auth");
+    const { errorMessage } = await import("@/components/ui/ErrorState");
+    expect(errorMessage(authFailure(toAuthResult(0, {})))).toMatch(/Could not reach the server/);
+    expect(errorMessage(authFailure(toAuthResult(429, {})))).toBe(
+      "Too many attempts. Try again later.",
+    );
+    expect(
+      errorMessage(authFailure(toAuthResult(400, { errors: [{ code: "x", message: "Nope." }] }))),
+    ).toBe("Nope.");
+    expect(errorMessage(authFailure(toAuthResult(500, {})))).toBe(
+      "Something went wrong. Try again.",
+    );
+  });
+});

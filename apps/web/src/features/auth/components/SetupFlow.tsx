@@ -30,7 +30,7 @@ import { SignOutButton } from "./SignOutButton";
 
 type Step =
   | { name: "checking" }
-  | { name: "failed"; retry: () => void; error: unknown }
+  | { name: "failed"; error: unknown }
   | { name: "confirm"; then: "scan" | "codes"; again: boolean }
   | { name: "scan" }
   | { name: "codes" };
@@ -53,7 +53,7 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
     setStep({ name: "checking" });
     const session = await getSession();
     if (isNetworkFailure(session) || session.status !== 200) {
-      setStep({ name: "failed", retry: () => void begin(), error: authFailure(session) });
+      setStep({ name: "failed", error: authFailure(session) });
       return;
     }
     setStep(
@@ -82,7 +82,7 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
     case "failed":
       return (
         <AuthCard ref={headingRef} title="Set up two-step sign-in">
-          <ErrorState error={step.error} onRetry={step.retry} />
+          <ErrorState error={step.error} onRetry={() => void begin()} />
           <SignOutButton />
         </AuthCard>
       );

@@ -35,7 +35,7 @@ export function UniverseCard({
 }) {
   const me = useSession();
   const router = useRouter();
-  const lifecycle = useUniverseLifecycle();
+  const lifecycle = useUniverseLifecycle(onError);
   const [trashOpen, setTrashOpen] = useState(false);
   const actionsRef = useRef<HTMLButtonElement>(null);
   const archived = archivedView || project.archived_at !== null;
@@ -64,7 +64,7 @@ export function UniverseCard({
           <Link
             href={href}
             data-universe-link={project.id}
-            className="inline-flex min-h-11 items-center after:absolute after:inset-0 after:content-[''] hover:underline lg:min-h-9"
+            className="inline-flex min-h-11 items-center [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:underline lg:min-h-9"
           >
             {project.title}
           </Link>
@@ -109,6 +109,7 @@ export function UniverseCard({
             open={trashOpen}
             onOpenChange={setTrashOpen}
             returnFocusRef={actionsRef}
+            onUndoError={onError}
             onTrashed={() => {
               onError(null);
               prepareRemoval(project.id)();

@@ -49,8 +49,8 @@ export function GeneralSettings({
 function DangerZone({ project }: { project: Project }) {
   const router = useRouter();
   const headingId = useId();
-  const lifecycle = useUniverseLifecycle();
   const [error, setError] = useState<string | null>(null);
+  const lifecycle = useUniverseLifecycle(setError);
   const [trashOpen, setTrashOpen] = useState(false);
   const trashRef = useRef<HTMLButtonElement>(null);
   const archived = project.archived_at !== null;

@@ -18,6 +18,7 @@ import { errorMessage } from "@/components/ui/ErrorState";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, fieldError } from "@/lib/errors";
+import { newId } from "@/lib/ids";
 import { useCreateUniverse } from "../api";
 
 const MAX_TITLE = 300;
@@ -37,7 +38,7 @@ export function NewUniverseDialog({ triggerLabel = "New universe" }: { triggerLa
 
   const onOpenChange = (next: boolean) => {
     if (next) {
-      idRef.current = crypto.randomUUID();
+      idRef.current = newId();
       createdRef.current = null;
       setTitle("");
       setFieldErr(null);

@@ -275,6 +275,7 @@ function CodesFlow({ mode, onClose }: { mode: Mode; onClose: () => void }) {
 }
 
 function CodesList({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const [copyError, setCopyError] = useState<string | null>(null);
   const download = () => {
     const blob = new Blob([recoveryCodesText(codes)], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -287,10 +288,12 @@ function CodesList({ codes, onDone }: { codes: string[]; onDone: () => void }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const copyAll = async () => {
+    setCopyError(null);
     try {
       await navigator.clipboard.writeText(recoveryCodesText(codes));
       toast.success("Recovery codes copied");
     } catch {
+      setCopyError("Could not copy. Use Download instead.");
       toast.error("Could not copy. Use Download instead.");
     }
   };
@@ -305,6 +308,7 @@ function CodesList({ codes, onDone }: { codes: string[]; onDone: () => void }) {
           <li key={c}>{c}</li>
         ))}
       </ol>
+      <InlineAlert message={copyError} />
       <DialogFooter className="flex-col gap-2 sm:flex-row">
         <Button type="button" variant="outline" onClick={download}>
           Download

@@ -41,4 +41,33 @@ function RadioGroupItem({
   );
 }
 
-export { RadioGroup, RadioGroupItem };
+/**
+ * A whole-card option (label text inside the button): a 44-px target at 360 px, for short choices
+ * such as Theme or Page width. Use inside `RadioGroup` (arrow keys move between options).
+ */
+function RadioGroupCard({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) {
+  return (
+    <RadioGroupPrimitive.Item
+      data-slot="radio-group-card"
+      className={cn(
+        "flex min-h-11 items-center gap-2 rounded border border-subtle bg-paper px-3 text-sm text-primary hover:bg-panel disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-accent data-[state=checked]:font-semibold lg:min-h-9",
+        className,
+      )}
+      {...props}
+    >
+      <span
+        aria-hidden="true"
+        className="flex size-4 shrink-0 items-center justify-center rounded-full border border-subtle bg-paper"
+      >
+        <RadioGroupPrimitive.Indicator className="size-2 rounded-full bg-accent" />
+      </span>
+      {children}
+    </RadioGroupPrimitive.Item>
+  );
+}
+
+export { RadioGroup, RadioGroupCard, RadioGroupItem };

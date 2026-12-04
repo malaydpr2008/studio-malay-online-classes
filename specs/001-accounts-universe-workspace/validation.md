@@ -92,5 +92,5 @@
    - after hours of hot reload the dev `web` container can still reach its 2 GiB limit; restart it before long E2E runs (`docs/09-ops.md`);
    - API hot reloads during an E2E run cause brief 502s;
    - the local E2E runs at `127.0.0.1` (a secure origin), while the gate uses `http://caddy`. A non-localhost local run would catch secure-origin-only bugs earlier.
-5. **One unexplained E2E failure on GitHub** (PR #4, first run). The rerun passed, and the dev VM gate passed twice. It is probably a timing flake on the slower runner. From now on GitHub prints the failing tests (`scripts/gate/gate.sh`). If it happens again, read that output and fix the test.
+5. **E2E flakiness on GitHub, explained and fixed.** GitHub runs of PR #4 failed axe `color-contrast` on 3 tests with blended colours (for example `#e5736b` on a button, `#5c5a58` on a fading-in alert-dialog). axe was reading colours in the middle of theme transitions and dialog animations, and the slower runners caught them. `checkA11y` now waits for finite animations to finish (`waitAnimationsSettled` in `e2e/support/a11y.ts`). The gate now prints the failed step's full log on GitHub (`scripts/gate/gate.sh`).
 6. **Google sign-in** is tested with a dummy provider only. It needs real OAuth credentials at go-live (callback `/_allauth/accounts/google/login/callback/`).

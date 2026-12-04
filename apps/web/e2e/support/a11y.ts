@@ -22,10 +22,31 @@ export async function gotoReady(page: Page, url: string): Promise<void> {
  * While a modal dialog or menu is open, pass `include` (e.g. "[role=dialog]"): Radix hides the rest
  * of the page with aria-hidden and traps focus, which axe would report for the skip link behind it.
  */
+/**
+ * Wait until finite animations and transitions are done (theme colour transitions, dialog fade/zoom).
+ * axe reads computed colours, so mid-transition it sees blended colours and reports false contrast
+ * failures; slower machines (GitHub runners) catch them more often. Infinite ones (spinners) are ignored.
+ */
+export async function waitAnimationsSettled(page: Page): Promise<void> {
+  // two frames, so transitions started by the last change (e.g. data-theme) exist before we look
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))),
+  );
+  await page.waitForFunction(
+    () =>
+      document
+        .getAnimations()
+        .every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+    undefined,
+    { timeout: 10_000 },
+  );
+}
+
 export async function checkA11y(page: Page, options: { include?: string } = {}): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     await waitHydrated(page);
     try {
+      await waitAnimationsSettled(page);
       let builder = new AxeBuilder({ page }).withTags([
         "wcag2a",
         "wcag2aa",

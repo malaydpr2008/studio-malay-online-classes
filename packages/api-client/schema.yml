@@ -43,6 +43,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+    patch:
+      operationId: me_partial_update
+      description: Any of `display_name`, `timezone`, `preferred_theme`, `editor_prefs`
+        (merged key by key). `email` and `mfa_enabled` cannot be changed here; other
+        keys are ignored.
+      summary: Change my profile and preferences
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMeUpdateRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
   /api/v1/projects/:
     get:
       operationId: projects_list
@@ -155,6 +177,360 @@ paths:
               schema:
                 $ref: '#/components/schemas/Project'
           description: ''
+    patch:
+      operationId: projects_partial_update
+      description: Owner only. `revision` is required (missing → 400 `revision_required`;
+        stale → 409 `revision_conflict` with the stored universe as `current`). Taken
+        slug → 409 `slug_taken`; bad rich text → 422 `richtext_invalid`; archived
+        → 409 `project_archived`. `description_text` is computed from `description_json`.
+      summary: Edit a universe
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProjectUpdateRequest'
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+    delete:
+      operationId: projects_destroy
+      description: Owner only. Restorable for `settings.trash_days` (30) days.
+      summary: Move a universe to Trash
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/projects/{project_id}/archive/:
+    post:
+      operationId: projects_archive
+      description: Owner only. Archived universes are read-only until unarchived.
+      summary: Archive a universe
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+  /api/v1/projects/{project_id}/jobs/{job_id}/:
+    get:
+      operationId: jobs_retrieve
+      description: '`/projects/{project_id}/jobs/{job_id}/…`. A job of another universe
+        → 404.'
+      summary: One background job
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - core
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          description: ''
+  /api/v1/projects/{project_id}/jobs/{job_id}/cancel/:
+    post:
+      operationId: jobs_cancel
+      description: Owner, editor, or the member who started the job (else 403). A
+        finished job is returned unchanged (200).
+      summary: Cancel a background job
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - core
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          description: ''
+  /api/v1/projects/{project_id}/jobs/{job_id}/download/:
+    get:
+      operationId: jobs_download
+      description: Only while the job has succeeded, has an output file and has not
+        expired; else 404. The file itself is sent by the web server (`X-Accel-Redirect`).
+      summary: Download a job's output file
+      parameters:
+      - in: path
+        name: job_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - core
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: The output file.
+  /api/v1/projects/{project_id}/members/:
+    get:
+      operationId: project_members_list
+      description: Every member sees each member's name and email. Owner first.
+      summary: Members of a universe
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Member'
+          description: ''
+  /api/v1/projects/{project_id}/purge/:
+    post:
+      operationId: projects_purge
+      description: Owner only, universe must be in Trash (else 404). `confirm_title`
+        must equal the title exactly (after NFC; case and spaces count), else 422
+        `purge_confirmation_mismatch`.
+      summary: Delete a universe in Trash forever
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectPurgeRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/projects/{project_id}/restore/:
+    post:
+      operationId: projects_restore
+      description: Owner only (others and unknown ids → 404). Comes back as it was
+        (archived stays archived). Restoring a universe that is not in Trash changes
+        nothing.
+      summary: Restore a universe from Trash
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+  /api/v1/projects/{project_id}/trash/:
+    get:
+      operationId: trash_list
+      description: Array, newest first. Empty until later slices register kinds.
+      summary: Trashed items of a universe
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+        description: Only this kind (e.g. a key).
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - core
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrashItem'
+          description: ''
+  /api/v1/projects/{project_id}/trash/purge/:
+    post:
+      operationId: trash_purge
+      description: |-
+        `/projects/{project_id}/trash/`: trashed items of the registered kinds (none in 001).
+
+        Every action needs `core.trash` read (readers → 403); restore then needs `d` and purge `p`
+        on the kind's own resource.
+      summary: Delete a trashed item forever
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - core
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrashActionRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/projects/{project_id}/trash/restore/:
+    post:
+      operationId: trash_restore
+      description: |-
+        `/projects/{project_id}/trash/`: trashed items of the registered kinds (none in 001).
+
+        Every action needs `core.trash` read (readers → 403); restore then needs `d` and purge `p`
+        on the kind's own resource.
+      summary: Restore a trashed item
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - core
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrashActionRequest'
+        required: true
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrashItem'
+          description: ''
+  /api/v1/projects/{project_id}/unarchive/:
+    post:
+      operationId: projects_unarchive
+      description: Owner only.
+      summary: Unarchive a universe
+      parameters:
+      - in: path
+        name: project_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - sessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
   /api/v1/projects/by-slug/{slug}/:
     get:
       operationId: projects_by_slug_retrieve
@@ -214,6 +590,26 @@ components:
       - line_height
       - page_width
       - typewriter_scroll
+    EditorPrefsPatchRequest:
+      type: object
+      description: Partial `editor_prefs` for PATCH /me/ (merged into the stored dict
+        by the service).
+      properties:
+        font:
+          $ref: '#/components/schemas/FontEnum'
+        font_size:
+          type: integer
+          maximum: 28
+          minimum: 14
+        line_height:
+          type: number
+          format: double
+          maximum: 2.2
+          minimum: 1.5
+        page_width:
+          $ref: '#/components/schemas/PageWidthEnum'
+        typewriter_scroll:
+          type: boolean
     FontEnum:
       enum:
       - literata
@@ -249,6 +645,139 @@ components:
       required:
       - database
       - redis
+    Job:
+      type: object
+      description: |-
+        `Job` (contracts/api.md §3): the stored fields plus `download_url`, set only while the
+        output can be downloaded (succeeded, has a file, not expired).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        requested_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        job_kind:
+          allOf:
+          - $ref: '#/components/schemas/JobKindEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/JobStatusEnum'
+          readOnly: true
+        progress:
+          type: integer
+          readOnly: true
+        params:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        result:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        error_code:
+          type: string
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        output_filename:
+          type: string
+          readOnly: true
+        output_size_bytes:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        download_url:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - created_at
+      - download_url
+      - error_code
+      - error_message
+      - expires_at
+      - finished_at
+      - id
+      - job_kind
+      - output_filename
+      - output_size_bytes
+      - params
+      - progress
+      - project
+      - requested_by
+      - result
+      - started_at
+      - status
+    JobKindEnum:
+      enum:
+      - search_replace
+      - export
+      - manuscript_import
+      - folder_export
+      - folder_import_analyze
+      - folder_import_apply
+      - entity_merge
+      - entity_purge_mentions
+      - continuity_full
+      - label_recompute
+      - comic_render
+      type: string
+      description: |-
+        * `search_replace` - Search and replace
+        * `export` - Export
+        * `manuscript_import` - Manuscript import
+        * `folder_export` - Folder export
+        * `folder_import_analyze` - Folder import (analyse)
+        * `folder_import_apply` - Folder import (apply)
+        * `entity_merge` - Entity merge
+        * `entity_purge_mentions` - Entity mention clean-up
+        * `continuity_full` - Full continuity check
+        * `label_recompute` - Time label recompute
+        * `comic_render` - Comic render
+    JobStatusEnum:
+      enum:
+      - queued
+      - running
+      - succeeded
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Running
+        * `succeeded` - Succeeded
+        * `failed` - Failed
+        * `cancelled` - Cancelled
     Me:
       type: object
       description: |-
@@ -288,6 +817,51 @@ components:
       - mfa_enabled
       - preferred_theme
       - timezone
+    Member:
+      type: object
+      description: |-
+        One member of a universe. Every member sees the others' names and emails; non-members
+        get 404 (spec FR-027a).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/MemberUser'
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/ProjectRoleEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - role
+      - user
+    MemberUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+      required:
+      - display_name
+      - email
+      - id
     PageWidthEnum:
       enum:
       - narrow
@@ -315,6 +889,59 @@ components:
         previous:
           type: string
           nullable: true
+    PatchedMeUpdateRequest:
+      type: object
+      description: 'PATCH /me/ body (schema only: the service `accounts.services.update_me`
+        validates).'
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+        preferred_theme:
+          $ref: '#/components/schemas/PreferredThemeEnum'
+        editor_prefs:
+          $ref: '#/components/schemas/EditorPrefsPatchRequest'
+    PatchedProjectUpdateRequest:
+      type: object
+      description: |-
+        PATCH /projects/{project_id}/: `revision` (required; missing → 400
+        `revision_required`) plus any of the fields below. `settings` is not writable in 001.
+      properties:
+        subtitle:
+          type: string
+          maxLength: 300
+        genres:
+          type: array
+          items:
+            type: string
+        default_language:
+          type: string
+          minLength: 1
+          maxLength: 16
+        enabled_modules:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        revision:
+          type: integer
+          minimum: 0
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 64
+        description_json:
+          type: object
+          additionalProperties: {}
     PreferredThemeEnum:
       enum:
       - light
@@ -434,13 +1061,6 @@ components:
         POST /projects/. Values are normalised here with the service's own rules, so an
         idempotent repeat compares like with like (research R15); `create_project` checks again.
       properties:
-        id:
-          type: string
-          format: uuid
-        title:
-          type: string
-          minLength: 1
-          maxLength: 300
         subtitle:
           type: string
           maxLength: 300
@@ -457,6 +1077,13 @@ components:
           items:
             type: string
             minLength: 1
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
       required:
       - title
     ProjectListItem:
@@ -558,6 +1185,15 @@ components:
       required:
       - display_name
       - id
+    ProjectPurgeRequest:
+      type: object
+      description: 'POST /projects/{project_id}/purge/: the exact title, as typed
+        (no trimming).'
+      properties:
+        confirm_title:
+          type: string
+      required:
+      - confirm_title
     ProjectRoleEnum:
       enum:
       - owner
@@ -589,6 +1225,44 @@ components:
       - continuity
       - trash_days
       - word_count_mode
+    TrashActionRequest:
+      type: object
+      description: '`TrashAction` body of `trash/restore/` and `trash/purge/`.'
+      properties:
+        kind:
+          type: string
+          minLength: 1
+          maxLength: 64
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - kind
+    TrashItem:
+      type: object
+      description: '`TrashItem` (contracts/api.md §3).'
+      properties:
+        kind:
+          type: string
+          readOnly: true
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        deleted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - deleted_at
+      - id
+      - kind
+      - title
   securitySchemes:
     sessionAuth:
       type: apiKey

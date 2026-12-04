@@ -114,7 +114,7 @@
 - [x] T057 [US6] Job endpoints `GET /projects/{p}/jobs/{id}/`, `GET …/download/` (`X-Accel-Redirect: /internal-media/<project_id>/jobs/<job_id>/<file>`, `Content-Disposition` RFC 6266; 404 unless succeeded, has output, not expired), `POST …/cancel/` (owner, editor, requester; finished job unchanged, 200) in `core/views.py` + tests incl. other-project job → 404 — Source: `docs/13-api.md §7.1`; data-model.md §5; spec D9
 - [x] T058 [P] [US6] `core/trash.py` registry (data-model.md §6) + `GET/POST /projects/{p}/trash/`, `trash/restore/`, `trash/purge/` views (empty list; unknown kind → 400 `fields.kind`; reader 403) + tests with a test-only registered kind proving restore needs `d`, purge needs `p` — Source: `docs/13-api.md §7.1`; contracts/api.md §2; data-model.md §6
 - [ ] T059 [US6] Web: Settings → Trash page per contracts/ui.md §7 (empty state) — Source: contracts/ui.md §7
-- [ ] T060 [US6] `just gen-client` again; commit client changes — Source: `docs/13-api.md §1`
+- [x] T060 [US6] `just gen-client` again; commit client changes — Source: `docs/13-api.md §1`
 
 **Checkpoint**: commit `feat: background jobs and trash registry (001 US6)`.
 

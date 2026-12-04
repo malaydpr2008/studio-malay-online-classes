@@ -63,7 +63,8 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
-    mem_limit: 1200m
+    # Dev only: compiling the 001 pages under E2E reached ~1 GiB and was OOM-killed at 1200m (2026-12-04). Prod budget unaffected.
+    mem_limit: 2048m
 
   api:
     user: "0:0"

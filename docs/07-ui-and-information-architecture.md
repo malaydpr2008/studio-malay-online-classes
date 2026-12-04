@@ -116,6 +116,7 @@ Unchanged 812 · Changes 14 · Conflicts 2 · New 3 · Missing 1 · Warnings 4
 - Tokens in `apps/web/src/styles/tokens.css` only (no raw hex in components): `--bg-canvas`, `--bg-paper`, `--bg-panel`, `--text-primary`, `--text-muted`, `--accent-ink`, `--border-subtle`, `--focus-ring`, `--status-idea|outline|first-draft|revised|finalized`, `--conflict-error|warning|info`, `--canon-draft|alternate|retired`. A unit test checks WCAG 2.2 AA contrast for all text/background pairs in Light, Sepia and Dark.
 - UI font: Inter + Noto Sans Devanagari fallback. Prose fonts: Literata, Source Serif 4, Noto Serif Devanagari, JetBrains Mono. Self-hosted font files (no Google Fonts requests at runtime).
 - Icons: `lucide-react` only.
+- Shared primitives (buttons, inputs, dialogs, menus, tabs, toasts, skeletons, command palette) come from shadcn/ui on Radix, restyled to these tokens (ADR-0014, `docs/guides/03-frontend-playbook.md` §2.1). Two extra tokens: `--on-accent` (text on filled accent/error buttons, ≥ 4.5:1) and `--scrim` (dialog backdrop).
 
 ## 6. Shortcuts
 | Keys | Action |

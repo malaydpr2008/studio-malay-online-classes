@@ -86,9 +86,9 @@ Non-members always get 404. Rows are resources; cells say which actions the role
 | Trash: restore / purge | restore, purge | restore | restore (media/comics) | — |
 | Background jobs (`jobs/{id}/`, `download/`) | R X (cancel) | R X (cancel) | R (cancel own) | R (cancel own) |
 
-**Trash letters.** Every trash action needs read on `core.trash` (readers get 403). `restore/` then needs `d`, and `purge/` needs `p`, on the **kind's own resource** (e.g. a scene needs `manuscript.structure`). A role that hides the kind's resource (`None`) gets 404.
+**Trash letters.** Every trash action needs read on `core.trash` (readers get 403). `restore/` then needs `d`, and `purge/` needs `p`, on the **kind's own resource** (e.g. a scene needs `manuscript.structure`). A role that hides the kind's resource (`None`) gets 404. Note (security review, Slice 001): because `world.map` gives the illustrator `d`, the rule also lets an illustrator restore maps; decide at Slice 009 whether that is wanted or the map rule needs narrowing.
 
-**Jobs.** Anyone who is a member may read a job and download its output. Cancel is for the owner, an editor, or the member who started the job (otherwise 403). A finished job is returned unchanged.
+**Jobs.** Anyone who is a member may read a job and download its output. Cancel is for the owner, an editor, or the member who started the job (otherwise 403). A finished job is returned unchanged. Before export jobs exist (Slices 011/012): readers must not download exports containing `knowledge.secret` content, and `portability.export` gives the illustrator `x` while the matrix allows comic exports only — the export views must enforce both.
 
 **Archived lock.** In an archived universe every unsafe method (`POST`, `PATCH`, `PUT`, `DELETE`) answers `409 project_archived`. Still allowed: `archive/`, `unarchive/`, `DELETE` of the universe (to Trash), `restore/`, `purge/` and job cancel. Reads are never blocked. The check runs after sign-in, membership and role checks, and before the body is read.
 

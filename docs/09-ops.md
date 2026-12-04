@@ -25,6 +25,13 @@ Per the owner's decision (2026-11-20), `studio.malayonlineclasses.in` shares the
 - **Nightly Trash purge:** beat runs `core.tasks.purge_expired_trash` daily at 03:30 Asia/Kolkata. It deletes universes (and, as slices register kinds, other items) trashed longer than `settings.trash_days` (30).
 
 ### Cloudflare Tunnel & DNS Update (`home-cloud/infra/edge/edge.json`)
+Security review notes for go-live (Slice 001, 2026-12-05):
+- Back up `MFA_ENCRYPTION_KEY` together with the database; without it nobody can finish a two-step sign-in.
+- Production `DJANGO_ALLOWED_HOSTS` must include `api`: the web server's session check calls the API at `api:8000`.
+- `Caddyfile.prod` needs `handle_response` for `X-Accel-Redirect` (serve `/internal-media/` from the media folder) before any job writes an output file; today a download would be an empty 200.
+- Narrow `trusted_proxies private_ranges` in `Caddyfile.prod` so the per-IP login limit counts real clients.
+- Sign in right after `create_user`: until two-step is set up, a new account is protected only by its password.
+
 When Slice 012 goes live, `home-cloud` adds:
 1. Tunnel ingress rule: `{"hostname": "studio.malayonlineclasses.in", "service": "http://studio-caddy:80"}` (before the final `http_status:404` catch-all).
 2. Proxied CNAME DNS record: `studio.malayonlineclasses.in` → `@tunnel`.

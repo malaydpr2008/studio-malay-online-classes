@@ -5,6 +5,7 @@
  */
 import { createAuthClient, type AuthClient } from "@studio/api-client";
 import { readCookie } from "./api";
+import { ApiError, networkError } from "./errors";
 
 export type AuthError = { code: string; message: string; param?: string };
 export type AuthFlow = { id: string; is_pending?: boolean; types?: string[] };
@@ -229,6 +230,19 @@ export function isNetworkFailure(result: AuthResult): boolean {
 /** allauth asks for the password again before a security change (401 while signed in). */
 export function needsReauthentication(result: AuthResult): boolean {
   return result.status === 401 && result.flows.some((f) => f.id === "reauthenticate");
+}
+
+/**
+ * Pure: an allauth failure as an error for `ErrorState` (its message is what the user sees): no
+ * response → the network copy; 429 → "Too many attempts"; else allauth's own message.
+ */
+export function authFailure(result: AuthResult): ApiError {
+  if (isNetworkFailure(result)) return networkError();
+  if (isRateLimited(result))
+    return new ApiError(429, { type: "rate_limited", detail: "Too many attempts. Try again later." });
+  return new ApiError(result.status, {
+    detail: result.errors[0]?.message || "Something went wrong. Try again.",
+  });
 }
 
 /** Pure: which re-authentication a 401 asks for: the authenticator code if offered, else password. */

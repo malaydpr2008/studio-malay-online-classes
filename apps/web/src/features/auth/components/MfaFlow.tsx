@@ -6,7 +6,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { applyTheme } from "@/components/ui/ThemeSwitcher";
 import { api } from "@/lib/api";
-import { getSession, isNetworkFailure } from "@/lib/auth";
+import { authFailure, getSession, isNetworkFailure } from "@/lib/auth";
 import { loginPath, safeNext } from "@/lib/redirects";
 import { THEMES, type Theme } from "@/styles/tokens";
 import { AuthCard } from "./AuthCard";
@@ -37,11 +37,15 @@ export function MfaFlow() {
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
   const [mode, setMode] = useState<Mode>("loading");
+  const [failure, setFailure] = useState<unknown>(null);
 
   const decide = useCallback(async () => {
     setMode("loading");
     const session = await getSession();
-    if (isNetworkFailure(session)) return setMode("failed");
+    if (isNetworkFailure(session)) {
+      setFailure(authFailure(session));
+      return setMode("failed");
+    }
     if (session.pendingFlow === "mfa_authenticate") return setMode("code");
     if (session.status !== 200 || !session.isAuthenticated) {
       router.replace(loginPath(params.get("next")));
@@ -53,6 +57,8 @@ export function MfaFlow() {
       router.replace(next);
       return;
     }
+    // the profile could not be read (GET /me/ failed)
+    setFailure(new Error("Could not load your account. Try again."));
     setMode("failed");
   }, [router, params, next]);
 
@@ -79,7 +85,7 @@ export function MfaFlow() {
   return (
     <AuthCard title="Two-step sign-in">
       {mode === "failed" ? (
-        <ErrorState error={new TypeError("network")} onRetry={() => void decide()} />
+        <ErrorState error={failure} onRetry={() => void decide()} />
       ) : (
         <div aria-busy="true" className="flex flex-col gap-3">
           <span className="sr-only">Loading</span>

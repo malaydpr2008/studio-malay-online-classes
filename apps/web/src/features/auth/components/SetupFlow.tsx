@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   activateTotp,
+  authFailure,
   getRecoveryCodes,
   getSession,
   isNetworkFailure,
@@ -29,7 +30,7 @@ import { SignOutButton } from "./SignOutButton";
 
 type Step =
   | { name: "checking" }
-  | { name: "failed"; retry: () => void }
+  | { name: "failed"; retry: () => void; error: unknown }
   | { name: "confirm"; then: "scan" | "codes"; again: boolean }
   | { name: "scan" }
   | { name: "codes" };
@@ -52,7 +53,7 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
     setStep({ name: "checking" });
     const session = await getSession();
     if (isNetworkFailure(session) || session.status !== 200) {
-      setStep({ name: "failed", retry: () => void begin() });
+      setStep({ name: "failed", retry: () => void begin(), error: authFailure(session) });
       return;
     }
     setStep(
@@ -81,7 +82,7 @@ export function SetupFlow({ onDone }: { onDone: () => void }) {
     case "failed":
       return (
         <AuthCard ref={headingRef} title="Set up two-step sign-in">
-          <ErrorState error={new TypeError("network")} onRetry={step.retry} />
+          <ErrorState error={step.error} onRetry={step.retry} />
           <SignOutButton />
         </AuthCard>
       );
@@ -203,7 +204,7 @@ function ScanStep({
   onReauth: () => void;
   onActivated: () => void;
 }) {
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -216,12 +217,12 @@ function ScanStep({
     callbacks.current = { setSecret, onActivated };
   });
   const load = useCallback(async () => {
-    setLoadError(false);
+    setLoadError(null);
     const result = await startTotpSetup();
     if (result.kind === "secret")
       callbacks.current.setSecret({ secret: result.secret, url: result.url });
     else if (result.kind === "active") callbacks.current.onActivated();
-    else setLoadError(true);
+    else setLoadError(authFailure(result.result));
   }, []);
 
   // once per mount (also under StrictMode's double effects): two GETs would race for the secret
@@ -253,13 +254,17 @@ function ScanStep({
     fail(COPY.wrongCode);
   };
 
+  const [copyError, setCopyError] = useState<string | null>(null);
   const copyKey = async () => {
     if (!secret) return;
+    setCopyError(null);
     try {
       await navigator.clipboard.writeText(secret.secret.replace(/\s+/g, ""));
       toast.success("Key copied");
     } catch {
-      toast.error("Could not copy. Select the key and copy it.");
+      const message = "Could not copy. Select the key and copy it.";
+      setCopyError(message);
+      toast.error(message);
     }
   };
 
@@ -270,7 +275,7 @@ function ScanStep({
         code.
       </p>
       {loadError ? (
-        <ErrorState error={new TypeError("network")} onRetry={() => void load()} />
+        <ErrorState error={loadError} onRetry={() => void load()} />
       ) : !secret ? (
         <SetupSkeleton />
       ) : (
@@ -297,6 +302,7 @@ function ScanStep({
             <Button type="button" variant="outline" className="self-start" onClick={copyKey}>
               Copy key
             </Button>
+            <FormAlert message={copyError} />
           </div>
           <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
@@ -336,7 +342,7 @@ function RecoveryCodesStep({
   onDone: () => void;
 }) {
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [tickError, setTickError] = useState<string | null>(null);
   const checkboxRef = useRef<HTMLButtonElement>(null);
@@ -346,11 +352,11 @@ function RecoveryCodesStep({
     reauthRef.current = onReauth;
   });
   const load = useCallback(async () => {
-    setLoadError(false);
+    setLoadError(null);
     const { codes: list, result } = await getRecoveryCodes();
     if (list) setCodes(list);
     else if (needsReauthentication(result)) reauthRef.current();
-    else setLoadError(true);
+    else setLoadError(authFailure(result));
   }, []);
 
   const started = useRef(false);
@@ -373,12 +379,15 @@ function RecoveryCodesStep({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const [copyError, setCopyError] = useState<string | null>(null);
   const copyAll = async () => {
     if (!codes) return;
+    setCopyError(null);
     try {
       await navigator.clipboard.writeText(recoveryCodesText(codes));
       toast.success("Recovery codes copied");
     } catch {
+      setCopyError("Could not copy. Use Download instead.");
       toast.error("Could not copy. Use Download instead.");
     }
   };
@@ -399,7 +408,7 @@ function RecoveryCodesStep({
         again on your profile after entering a code.
       </p>
       {loadError ? (
-        <ErrorState error={new TypeError("network")} onRetry={() => void load()} />
+        <ErrorState error={loadError} onRetry={() => void load()} />
       ) : !codes ? (
         <SetupSkeleton />
       ) : (
@@ -420,8 +429,13 @@ function RecoveryCodesStep({
               Copy all
             </Button>
           </div>
+          <FormAlert message={copyError} />
           <div className="flex flex-col gap-1">
-            <div className="flex min-h-11 items-center gap-3 lg:min-h-9">
+            {/* the whole row is the label: a 44-px hit area around the 20-px box */}
+            <Label
+              htmlFor="codes-saved"
+              className="flex min-h-11 cursor-pointer items-center gap-3 lg:min-h-9"
+            >
               <Checkbox
                 id="codes-saved"
                 ref={checkboxRef}
@@ -434,8 +448,8 @@ function RecoveryCodesStep({
                 aria-describedby={tickError ? "codes-saved-error" : undefined}
                 className="size-5"
               />
-              <Label htmlFor="codes-saved">I have saved my recovery codes</Label>
-            </div>
+              I have saved my recovery codes
+            </Label>
             {tickError ? (
               <p id="codes-saved-error" className="text-sm text-conflict-error">
                 {tickError}
@@ -447,6 +461,7 @@ function RecoveryCodesStep({
           </Button>
         </>
       )}
+      <SignOutButton />
     </AuthCard>
   );
 }

@@ -499,3 +499,318 @@ def test_by_slug_trashed_mine_does_not_fall_back_to_theirs_unless_member(
 
 def test_by_slug_anonymous_is_401(api_client):
     assert api_client.get(slug_url("aryavarta")).status_code == 401
+
+
+# ── PATCH (US3, T047: docs/13-api.md §3-§4; contracts/api.md §1; research R10, R13) ────────
+
+
+def patch(client, project, body):
+    return client.patch(detail_url(project.id), body, format="json")
+
+
+def test_patch_changes_fields_and_bumps_revision(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = patch(
+        client,
+        project,
+        {
+            "revision": 1,
+            "title": "  Aryavarta Rising ",
+            "subtitle": "The Brass Compass Cycle",
+            "genres": ["Fantasy", "fantasy"],
+            "default_language": "hi",
+            "enabled_modules": ["novel", "comic"],
+        },
+    )
+    assert response.status_code == 200, response.content
+    body = response.json()
+    assert set(body) == DETAIL_KEYS
+    assert (body["title"], body["subtitle"]) == ("Aryavarta Rising", "The Brass Compass Cycle")
+    assert body["genres"] == ["fantasy"]
+    assert (body["default_language"], body["enabled_modules"]) == ("hi", ["novel", "comic"])
+    assert body["revision"] == 2 and body["my_role"] == "owner"
+    assert body["slug"] == "aryavarta"  # a new title never changes the address
+
+
+def test_patch_without_revision_is_400_revision_required(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    for body in ({"subtitle": "x"}, {"subtitle": "x", "revision": "1"}, {"revision": None}):
+        response = patch(client, project, body)
+        assert response.status_code == 400
+        data = response.json()
+        assert (data["type"], data["code"]) == ("validation_error", "revision_required")
+        assert "revision" in data["fields"]
+
+
+def test_patch_stale_revision_is_409_with_full_current(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    assert patch(client, project, {"revision": 1, "subtitle": "first tab"}).status_code == 200
+    response = patch(client, project, {"revision": 1, "subtitle": "second tab"})
+    assert response.status_code == 409
+    body = response.json()
+    assert (body["type"], body["code"]) == ("revision_conflict", "revision_conflict")
+    assert set(body["current"]) == DETAIL_KEYS
+    assert body["current"]["subtitle"] == "first tab"
+    assert body["current"]["revision"] == 2
+    assert body["current"]["my_role"] == "owner"
+    project.refresh_from_db()
+    assert project.subtitle == "first tab"
+
+
+def test_patch_slug_rename(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = patch(client, project, {"revision": 1, "slug": "brass-compass"})
+    assert response.json()["slug"] == "brass-compass"
+    assert client.get(slug_url("brass-compass")).status_code == 200
+    assert client.get(slug_url("aryavarta")).status_code == 404
+
+
+def test_patch_same_slug_is_fine(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    assert patch(client, project, {"revision": 1, "slug": "aryavarta"}).status_code == 200
+
+
+@pytest.mark.parametrize("taken_by", ["active", "trashed"])
+def test_patch_slug_taken_is_409_slug_taken(owner, client, taken_by):
+    other = create_project(owner=owner, title="Brass Compass")
+    if taken_by == "trashed":
+        trash(other)
+    project = create_project(owner=owner, title="Aryavarta")
+    response = patch(client, project, {"revision": 1, "slug": "brass-compass"})
+    assert response.status_code == 409
+    body = response.json()
+    assert (body["type"], body["code"]) == ("domain_error", "slug_taken")
+    assert list(body["fields"]) == ["slug"]
+    project.refresh_from_db()
+    assert (project.slug, project.revision) == ("aryavarta", 1)
+
+
+def test_patch_slug_of_another_owner_is_free(owner, client, project_factory):
+    project_factory(title="Brass Compass")
+    project = create_project(owner=owner, title="Aryavarta")
+    assert patch(client, project, {"revision": 1, "slug": "brass-compass"}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "slug", ["Brass", "brass--compass", "-brass", "brass_compass", "", "x" * 65, "आर्य"]
+)
+def test_patch_bad_slug_is_400_on_slug(owner, client, slug):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = patch(client, project, {"revision": 1, "slug": slug})
+    assert response.status_code == 400
+    assert list(response.json()["fields"]) == ["slug"]
+
+
+def test_patch_description_sets_text(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    doc = {
+        "type": "doc",
+        "content": [
+            {
+                "type": "paragraph",
+                "content": [
+                    {"type": "text", "text": "A valley of "},
+                    {"type": "text", "text": "brass", "marks": [{"type": "bold"}]},
+                ],
+            },
+            {"type": "paragraph", "content": [{"type": "text", "text": "मीरा बंदरगाह पर खड़ी थी।"}]},
+        ],
+    }
+    response = patch(client, project, {"revision": 1, "description_json": doc})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["description_json"] == doc
+    assert body["description_text"] == "A valley of brass\n\nमीरा बंदरगाह पर खड़ी थी।"
+    assert "description_json" not in client.get(URL).content.decode()
+
+
+def test_patch_bad_rich_text_is_422(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    doc = {"type": "doc", "content": [{"type": "image", "attrs": {"src": "x"}}]}
+    response = patch(client, project, {"revision": 1, "description_json": doc})
+    assert response.status_code == 422
+    body = response.json()
+    assert (body["type"], body["code"]) == ("domain_error", "richtext_invalid")
+    assert "content[0]" in body["detail"] or "content" in body["detail"]
+    project.refresh_from_db()
+    assert project.revision == 1
+
+
+@pytest.mark.parametrize(
+    ("body", "status", "key"),
+    [
+        ({"title": ""}, 400, "title"),
+        ({"title": "x" * 301}, 400, "title"),
+        ({"genres": ["x" * 41]}, 400, "genres"),
+        ({"default_language": "english"}, 400, "default_language"),
+        ({"enabled_modules": []}, 400, "enabled_modules"),
+        ({"enabled_modules": ["film"]}, 422, "enabled_modules"),
+        ({"description_json": "text"}, 400, "description_json"),
+    ],
+)
+def test_patch_validation(owner, client, body, status, key):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = patch(client, project, {"revision": 1, **body})
+    assert response.status_code == status
+    assert list(response.json()["fields"]) == [key]
+
+
+def test_patch_ignores_read_only_fields(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = patch(
+        client,
+        project,
+        {"revision": 1, "settings": {"trash_days": 1}, "archived_at": "2020-01-01T00:00:00Z"},
+    )
+    assert response.status_code == 200
+    project.refresh_from_db()
+    assert project.settings["trash_days"] == 30 and project.archived_at is None
+
+
+def test_patch_archived_is_409_project_archived(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    archive(project)
+    response = patch(client, project, {"revision": 1, "subtitle": "x"})
+    assert response.status_code == 409
+    assert (response.json()["type"], response.json()["code"]) == (
+        "domain_error",
+        "project_archived",
+    )
+    # even without a revision: the lock answers first
+    assert patch(client, project, {"subtitle": "x"}).json()["code"] == "project_archived"
+
+
+# ── members (US3, T048: docs/13-api.md §7.1; spec FR-027a) ────────────────────────────────
+
+
+def members_url(project):
+    return f"{URL}{project.id}/members/"
+
+
+def test_members_is_an_array_owner_first(owner, client, member):
+    project = create_project(owner=owner, title="Aryavarta")
+    reader = member(project, "reader")
+    editor = member(project, "editor")
+    response = client.get(members_url(project))
+    assert response.status_code == 200
+    rows = response.json()
+    assert isinstance(rows, list)
+    assert [r["role"] for r in rows] == ["owner", "reader", "editor"]
+    assert set(rows[0]) == {"id", "user", "role", "created_at"}
+    assert rows[0]["user"] == {
+        "id": str(owner.pk),
+        "display_name": owner.display_name,
+        "email": owner.email,
+    }
+    assert {r["user"]["email"] for r in rows} == {owner.email, reader.email, editor.email}
+
+
+def test_every_member_sees_names_and_emails(owner, member, api_client_for):
+    project = create_project(owner=owner, title="Aryavarta")
+    reader = member(project, "reader")
+    rows = api_client_for(reader).get(members_url(project)).json()
+    assert {r["user"]["email"] for r in rows} == {owner.email, reader.email}
+
+
+def test_members_of_an_archived_universe_are_listed(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    archive(project)
+    assert client.get(members_url(project)).status_code == 200
+
+
+def test_members_query_count(owner, client, member, django_assert_max_num_queries):
+    """≤ 3 queries for the request itself (user, two-step check, members incl. mine); the
+    session save on every request (research R8) adds 3 more."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    project = create_project(owner=owner, title="Aryavarta")
+    for role in ("editor", "illustrator", "reader", "reader", "reader"):
+        member(project, role)
+    with CaptureQueriesContext(connection) as context, django_assert_max_num_queries(6):
+        assert len(client.get(members_url(project)).json()) == 6
+    own = [
+        q["sql"]
+        for q in context.captured_queries
+        if "django_session" not in q["sql"] and "SAVEPOINT" not in q["sql"]
+    ]
+    assert len(own) <= 3, own
+
+
+# ── archive / unarchive / trash / restore / purge through the API (US4, T052) ─────────────
+
+
+def action(client, project, name, body=None):
+    return client.post(f"{URL}{project.id}/{name}/", body or {}, format="json")
+
+
+def test_archive_and_unarchive(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = action(client, project, "archive")
+    assert response.status_code == 200
+    assert response.json()["archived_at"] is not None and response.json()["revision"] == 2
+    assert titles(client.get(URL)) == []
+    assert titles(client.get(URL, {"archived": "true"})) == ["Aryavarta"]
+    assert action(client, project, "archive").status_code == 200  # again: allowed, no change
+    response = action(client, project, "unarchive")
+    assert (response.status_code, response.json()["archived_at"]) == (200, None)
+    assert titles(client.get(URL)) == ["Aryavarta"]
+
+
+def test_delete_moves_to_trash_and_restore_brings_it_back(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    assert client.delete(detail_url(project.id)).status_code == 204
+    assert client.get(detail_url(project.id)).json() == NOT_FOUND
+    assert client.get(slug_url("aryavarta")).json() == NOT_FOUND
+    trashed = client.get(URL, {"trashed": "true"}).json()["results"]
+    assert [r["title"] for r in trashed] == ["Aryavarta"] and trashed[0]["purge_after"]
+    response = action(client, project, "restore")
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["slug"], body["deleted_at"], body["my_role"]) == ("aryavarta", None, "owner")
+    assert client.get(slug_url("aryavarta")).status_code == 200
+
+
+def test_delete_is_allowed_when_archived_and_restore_keeps_it_archived(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    action(client, project, "archive")
+    assert client.delete(detail_url(project.id)).status_code == 204
+    assert action(client, project, "restore").json()["archived_at"] is not None
+
+
+def test_restore_of_an_active_universe_changes_nothing(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = action(client, project, "restore")
+    assert (response.status_code, response.json()["revision"]) == (200, 1)
+
+
+def test_purge_with_the_exact_title(owner, client, monkeypatch):
+    from projects import tasks
+
+    monkeypatch.setattr(tasks.delete_project_media, "delay", lambda project_id: None)
+    project = create_project(owner=owner, title="Aryavarta")
+    client.delete(detail_url(project.id))
+    wrong = action(client, project, "purge", {"confirm_title": "aryavarta"})
+    assert wrong.status_code == 422
+    assert wrong.json()["code"] == "purge_confirmation_mismatch"
+    assert list(wrong.json()["fields"]) == ["confirm_title"]
+    assert action(client, project, "purge", {}).status_code == 400
+    assert Project.all_objects.filter(pk=project.pk).exists()
+    assert action(client, project, "purge", {"confirm_title": "Aryavarta"}).status_code == 204
+    assert not Project.all_objects.filter(pk=project.pk).exists()
+    assert action(client, project, "restore").json() == NOT_FOUND
+
+
+def test_purge_of_an_active_universe_is_404(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    response = action(client, project, "purge", {"confirm_title": "Aryavarta"})
+    assert response.json() == NOT_FOUND
+    assert Project.objects.filter(pk=project.pk).exists()
+
+
+def test_actions_on_a_trashed_universe_other_than_restore_purge_are_404(owner, client):
+    project = create_project(owner=owner, title="Aryavarta")
+    client.delete(detail_url(project.id))
+    for name in ("archive", "unarchive"):
+        assert action(client, project, name).json() == NOT_FOUND
+    assert client.delete(detail_url(project.id)).json() == NOT_FOUND

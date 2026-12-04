@@ -1,20 +1,33 @@
+import mimetypes
+import unicodedata
 from typing import Any
+from urllib.parse import quote
 
 from django.apps import apps
 from django.conf import settings
 from django.db import IntegrityError, models
-from drf_spectacular.utils import extend_schema
-from rest_framework import serializers, viewsets
-from rest_framework.exceptions import NotFound
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework import mixins, serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import SAFE_METHODS, AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core import jobs, trash
 from core.errors import DomainError
 from core.health import run_checks
-from core.permissions import ProjectRolePermission, SignedInWithMFA
-from core.serializers import HealthSerializer
+from core.models import BackgroundJob
+from core.permissions import ProjectRolePermission, SignedInWithMFA, role_allows, role_hides
+from core.serializers import (
+    HealthSerializer,
+    JobSerializer,
+    TrashActionSerializer,
+    TrashItemSerializer,
+)
 
 ARCHIVED_DETAIL = "This universe is archived. Unarchive it to make changes."
 ID_CONFLICT_DETAIL = "This id is already used for something else."
@@ -163,3 +176,173 @@ class IdempotentCreateMixin:
                 raise
             return replay
         return Response(self._output(obj), status=201)
+
+
+# ── background jobs (docs/13-api.md §7.1; docs/domain/08-jobs-exports-imports.md §1) ─────
+
+
+def content_disposition(filename: str) -> str:
+    """`attachment` with an ASCII fallback and the exact UTF-8 name (RFC 6266 / RFC 5987)."""
+    ascii_name = unicodedata.normalize("NFKD", filename).encode("ascii", "ignore").decode("ascii")
+    ascii_name = "".join(c for c in ascii_name if c.isprintable() and c not in '"\\;')
+    ascii_name = ascii_name.strip() or "download"
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
+
+
+class JobViewSet(mixins.RetrieveModelMixin, ProjectScopedViewSet):
+    """`/projects/{project_id}/jobs/{job_id}/…`. A job of another universe → 404."""
+
+    permission_resource = "core.job"
+    queryset = BackgroundJob.objects.all()
+    serializer_class = JobSerializer
+    lookup_url_kwarg = "job_id"
+    lookup_value_converter = "uuid"
+
+    @extend_schema(
+        operation_id="jobs_retrieve",
+        tags=["core"],
+        summary="One background job",
+        responses={200: JobSerializer},
+    )
+    def retrieve(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        return super().retrieve(request, *args, **kwargs)
+
+    @extend_schema(
+        operation_id="jobs_download",
+        tags=["core"],
+        summary="Download a job's output file",
+        description=(
+            "Only while the job has succeeded, has an output file and has not expired; else "
+            "404. The file itself is sent by the web server (`X-Accel-Redirect`)."
+        ),
+        responses={
+            (200, "application/octet-stream"): OpenApiResponse(
+                response=OpenApiTypes.BINARY, description="The output file."
+            )
+        },
+    )
+    @action(detail=True, methods=["get"], permission_letter="r")
+    def download(self, request: Request, *args: Any, **kwargs: Any) -> HttpResponse:
+        job = self.get_object()
+        if not jobs.is_downloadable(job):
+            raise NotFound()
+        filename = job.output_filename
+        content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        response = HttpResponse(content_type=content_type)
+        relative = jobs.output_relative_path(job)
+        response["X-Accel-Redirect"] = "/internal-media/" + quote(relative)
+        response["Content-Disposition"] = content_disposition(filename)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    @extend_schema(
+        operation_id="jobs_cancel",
+        tags=["core"],
+        summary="Cancel a background job",
+        description=(
+            "Owner, editor, or the member who started the job (else 403). A finished job is "
+            "returned unchanged (200)."
+        ),
+        request=None,
+        responses={200: JobSerializer},
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        permission_letter="r",  # `x`, or the requester: checked below (spec D9)
+        allowed_when_archived=True,
+    )
+    def cancel(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        job = self.get_object()
+        may_cancel = role_allows(self.get_project_role(), "core.job", "x") or (
+            job.requested_by_id is not None and job.requested_by_id == request.user.pk
+        )
+        if not may_cancel:
+            raise PermissionDenied()
+        return Response(self.get_serializer(jobs.cancel(job, request.user)).data)
+
+
+# ── per-universe Trash (data-model.md §6; docs/13-api.md §6-§7.1) ─────────────────────────
+
+
+def _unknown_kind() -> ValidationError:
+    return ValidationError({"kind": ["Unknown kind."]})
+
+
+class TrashViewSet(ProjectScopedViewSet):
+    """`/projects/{project_id}/trash/`: trashed items of the registered kinds (none in 001).
+
+    Every action needs `core.trash` read (readers → 403); restore then needs `d` and purge `p`
+    on the kind's own resource."""
+
+    permission_resource = "core.trash"
+    serializer_class = TrashItemSerializer
+    pagination_class = None
+    queryset = BackgroundJob.objects.none()  # unused: items come from the registry
+
+    def _kind_and_object(self, letter: str) -> tuple[trash.TrashKind, Any]:
+        body = TrashActionSerializer(data=self.request.data)
+        body.is_valid(raise_exception=True)
+        kind = trash.get_kind(body.validated_data["kind"])
+        if kind is None:
+            raise _unknown_kind()
+        role = self.get_project_role()
+        if role_hides(role, kind.resource):
+            raise NotFound()
+        if not role_allows(role, kind.resource, letter):
+            raise PermissionDenied()
+        obj = trash.trashed_rows(kind, self.project).filter(pk=body.validated_data["id"]).first()
+        if obj is None:
+            raise NotFound()
+        return kind, obj
+
+    @extend_schema(
+        operation_id="trash_list",
+        tags=["core"],
+        summary="Trashed items of a universe",
+        description="Array, newest first. Empty until later slices register kinds.",
+        parameters=[
+            OpenApiParameter(
+                "kind", str, OpenApiParameter.QUERY, description="Only this kind (e.g. a key)."
+            )
+        ],
+        responses={200: TrashItemSerializer(many=True)},
+    )
+    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        kind = request.query_params.get("kind") or None
+        if kind is not None and trash.get_kind(kind) is None:
+            raise _unknown_kind()
+        role = self.get_project_role()
+        items = [
+            item
+            for item in trash.list_trash(self.project, kind)
+            if not role_hides(role, trash.REGISTRY[item.kind].resource)
+        ]
+        return Response(self.get_serializer(items, many=True).data)
+
+    @extend_schema(
+        operation_id="trash_restore",
+        tags=["core"],
+        summary="Restore a trashed item",
+        request=TrashActionSerializer,
+        responses={200: TrashItemSerializer},
+    )
+    @action(detail=False, methods=["post"], permission_letter="r")
+    def restore(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        kind, obj = self._kind_and_object("d")
+        kind.restore(obj, request.user)
+        obj.refresh_from_db()
+        return Response(self.get_serializer(trash.entry(kind, obj)).data)
+
+    @extend_schema(
+        operation_id="trash_purge",
+        tags=["core"],
+        summary="Delete a trashed item forever",
+        request=TrashActionSerializer,
+        responses={204: None},
+    )
+    @action(detail=False, methods=["post"], permission_letter="r")
+    def purge(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        kind, obj = self._kind_and_object("p")
+        kind.purge(obj, request.user)
+        return Response(status=204)

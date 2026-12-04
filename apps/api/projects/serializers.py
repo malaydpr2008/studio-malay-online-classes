@@ -5,7 +5,7 @@ text (`description_json`, `description_text`; docs/13-api.md §2).
 """
 
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from rest_framework import serializers
@@ -14,7 +14,29 @@ from rest_framework.exceptions import ValidationError
 from accounts.models import User
 from projects import services
 from projects.choices import ProjectModule, ProjectRole
-from projects.models import Project
+from projects.models import Project, ProjectMember
+
+
+class MyRoleField(serializers.ChoiceField):
+    """The caller's member role. Rows from `projects.selectors` carry it as the `my_role`
+    annotation; any other row (e.g. `current` of a 409) is looked up for the request's user."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(choices=ProjectRole.choices, read_only=True, source="*", **kwargs)
+
+    def to_representation(self, value: Any) -> Any:
+        annotated = getattr(value, "my_role", None)
+        if annotated is not None:
+            return annotated
+        request = self.context.get("request")
+        user_id = getattr(getattr(request, "user", None), "pk", None)
+        if user_id is None:
+            return None
+        return (
+            ProjectMember.objects.filter(project_id=value.pk, user_id=user_id)
+            .values_list("role", flat=True)
+            .first()
+        )
 
 
 class ProjectOwnerSerializer(serializers.ModelSerializer[User]):
@@ -44,7 +66,7 @@ class ProjectListItemSerializer(serializers.ModelSerializer[Project]):
         child=serializers.ChoiceField(choices=ProjectModule.choices), read_only=True
     )
     purge_after = serializers.SerializerMethodField()
-    my_role = serializers.ChoiceField(choices=ProjectRole.choices, read_only=True)
+    my_role = MyRoleField()
 
     class Meta:
         model = Project
@@ -67,10 +89,7 @@ class ProjectListItemSerializer(serializers.ModelSerializer[Project]):
         read_only_fields = fields
 
     def get_purge_after(self, project: Project) -> datetime | None:
-        if project.deleted_at is None:
-            return None
-        days = int(project.settings.get("trash_days", 30))
-        return project.deleted_at + timedelta(days=days)
+        return services.purge_after(project)
 
     def to_representation(self, instance: Project) -> dict[str, Any]:
         data = super().to_representation(instance)
@@ -109,12 +128,9 @@ def _field_check[T](check: Callable[[Any], T], name: str, value: Any) -> T:
         ) from error
 
 
-class ProjectCreateSerializer(serializers.Serializer[dict[str, Any]]):
-    """POST /projects/. Values are normalised here with the service's own rules, so an
-    idempotent repeat compares like with like (research R15); `create_project` checks again."""
+class _ProjectFieldsMixin(serializers.Serializer[dict[str, Any]]):
+    """Shared input fields of create and update, normalised with the service's own rules."""
 
-    id = serializers.UUIDField(required=False)
-    title = serializers.CharField(max_length=300)
     subtitle = serializers.CharField(max_length=300, required=False, allow_blank=True)
     genres = serializers.ListField(child=serializers.CharField(allow_blank=True), required=False)
     default_language = serializers.CharField(max_length=16, required=False)
@@ -131,3 +147,50 @@ class ProjectCreateSerializer(serializers.Serializer[dict[str, Any]]):
     def validate_enabled_modules(self, value: list[str]) -> list[str]:
         # `film` → DomainError 422 `module_not_available` (not a field error)
         return _field_check(services.validate_modules, "enabled_modules", value)
+
+
+class ProjectCreateSerializer(_ProjectFieldsMixin):
+    """POST /projects/. Values are normalised here with the service's own rules, so an
+    idempotent repeat compares like with like (research R15); `create_project` checks again."""
+
+    id = serializers.UUIDField(required=False)
+    title = serializers.CharField(max_length=300)
+
+
+class ProjectUpdateSerializer(_ProjectFieldsMixin):
+    """PATCH /projects/{project_id}/: `revision` (required; missing → 400
+    `revision_required`) plus any of the fields below. `settings` is not writable in 001."""
+
+    revision = serializers.IntegerField(min_value=0)
+    title = serializers.CharField(max_length=300, required=False)
+    slug = serializers.CharField(max_length=64, required=False)
+    description_json = serializers.DictField(required=False)
+
+    def validate_slug(self, value: str) -> str:
+        return _field_check(services.validate_slug, "slug", value)
+
+
+class ProjectPurgeSerializer(serializers.Serializer[dict[str, Any]]):
+    """POST /projects/{project_id}/purge/: the exact title, as typed (no trimming)."""
+
+    confirm_title = serializers.CharField(trim_whitespace=False, allow_blank=True)
+
+
+class MemberUserSerializer(serializers.ModelSerializer[User]):
+    class Meta:
+        model = User
+        fields = ["id", "display_name", "email"]
+        read_only_fields = fields
+
+
+class MemberSerializer(serializers.ModelSerializer[ProjectMember]):
+    """One member of a universe. Every member sees the others' names and emails; non-members
+    get 404 (spec FR-027a)."""
+
+    user = MemberUserSerializer(read_only=True)
+    role = serializers.ChoiceField(choices=ProjectRole.choices, read_only=True)
+
+    class Meta:
+        model = ProjectMember
+        fields = ["id", "user", "role", "created_at"]
+        read_only_fields = fields

@@ -211,6 +211,12 @@ def test_steps_run_in_order_and_users_come_first():
 def golden_of(owner):
     from projects.models import Project
 
+    return Project.all_objects.filter(owner=owner, title="Aryavarta")
+
+
+def universes_of(owner):
+    from projects.models import Project
+
     return Project.all_objects.filter(owner=owner)
 
 
@@ -230,7 +236,7 @@ def test_builds_aryavarta_for_the_owner_only():
     assert list(ProjectMember.objects.filter(project=project).values_list("user", flat=True)) == [
         owner.pk
     ]
-    assert not ProjectMember.objects.filter(user=second).exists()
+    assert not ProjectMember.objects.filter(user=second, project=project).exists()
     assert "/projects/aryavarta" in output
 
 
@@ -254,8 +260,14 @@ def test_rerun_resets_the_e2e_universes():
 
     (project,) = golden_of(owner)
     assert (project.title, project.slug, project.archived_at) == ("Aryavarta", "aryavarta", None)
-    assert not golden_of(second).exists()
-    assert not ProjectMember.objects.filter(user=second).exists()
+    assert not universes_of(second).exists()
+    assert sorted(universes_of(owner).values_list("title", flat=True)) == [
+        "Aryavarta",
+        "Reader Check",
+    ]
+    assert list(
+        ProjectMember.objects.filter(user=second).values_list("project__title", "role")
+    ) == [("Reader Check", "reader")]
 
 
 def test_rerun_rebuilds_a_trashed_golden_universe():
@@ -287,3 +299,40 @@ def test_second_account_cannot_open_the_golden_universe():
     post(client, "/auth/2fa/authenticate", {"code": fresh_code(SECOND_SECRET)})
     response = client.get("/api/v1/projects/by-slug/aryavarta/")
     assert response.status_code == 404
+
+
+def test_reader_check_has_owner_and_second_as_reader():
+    from projects.models import Project, ProjectMember
+
+    output = run()
+    owner = User.objects.get(email=E2E_OWNER.email)
+    second = User.objects.get(email=E2E_SECOND.email)
+    project = Project.objects.get(owner=owner, title="Reader Check")
+    assert project.slug == "reader-check"
+    members = dict(ProjectMember.objects.filter(project=project).values_list("user", "role"))
+    assert members == {owner.pk: "owner", second.pk: "reader"}
+    assert "Reader Check" in output
+    run()  # a rerun rebuilds it once, never twice
+    assert Project.all_objects.filter(owner=owner, title="Reader Check").count() == 1
+
+
+def test_seed_steps_order_after_users():
+    names = [step.__name__ for step in seed_e2e.SEED_STEPS]
+    assert names == [
+        "seed_users",
+        "clear_rate_limits",
+        "reset_universes",
+        "seed_golden_universe",
+        "seed_reader_check",
+    ]
+
+
+def test_rerun_clears_the_throttle_address_counter():
+    """US1 E2E throttles `e2e-throttle@studio.test` (no account); a rerun lets it start over."""
+    run()
+    address = "e2e-throttle@studio.test"
+    for _ in range(10):
+        login(Client(), address, "wrong-password-1")
+    assert login(Client(), address, "wrong-password-1").status_code == 429
+    run()
+    assert login(Client(), address, "wrong-password-1").status_code == 400

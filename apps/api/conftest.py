@@ -17,10 +17,11 @@ def _clean_cache():
     redis_cache.delete_pattern("*")
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="session", autouse=True)
 def test_model_tables(django_db_setup, django_db_blocker):
     """Create the test-only tables of `core/tests/models.py` once per session (they have no
-    migrations). For tests that use the test project API in `core.tests.urls`."""
+    migrations). Always on: the test models have FKs to `Project`, so deleting a universe
+    (purge) cascades into their tables in every test."""
     from django.db import connection
 
     from core.tests.models import TEST_MODELS

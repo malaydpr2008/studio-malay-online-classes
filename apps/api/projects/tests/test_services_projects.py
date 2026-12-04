@@ -227,3 +227,135 @@ def test_slug_taken_by_a_concurrent_create_retries_with_the_next(user_factory, m
     project = create_project(owner=owner, title="Aryavarta")
     assert project.slug == "aryavarta-2"
     assert ProjectMember.objects.get(project=project).role == "owner"
+
+
+# ── T051: archive / unarchive / trash / restore / purge (data-model.md §3; spec US4,
+#    FR-016, FR-017, FR-017a) ───────────────────────────────────────────────────────────────
+
+from projects import services as project_services  # noqa: E402
+
+
+def fresh(project):
+    return Project.all_objects.get(pk=project.pk)
+
+
+def test_state_table(user_factory):
+    owner = user_factory()
+    project = create_project(owner=owner, title="Aryavarta")
+
+    project = project_services.archive_project(project, owner)
+    assert project.archived_at is not None and project.revision == 2
+    project = project_services.unarchive_project(project, owner)
+    assert project.archived_at is None and project.revision == 3
+    project = project_services.trash_project(project, owner)
+    assert project.deleted_at is not None and project.revision == 4
+    assert not Project.objects.filter(pk=project.pk).exists()  # hidden by the default manager
+    project = project_services.restore_project(project, owner)
+    assert project.deleted_at is None and project.revision == 5
+    assert Project.objects.filter(pk=project.pk).exists()
+
+
+def test_repeated_actions_change_nothing(user_factory):
+    owner = user_factory()
+    project = create_project(owner=owner, title="Aryavarta")
+    assert project_services.unarchive_project(project, owner).revision == 1
+    assert project_services.restore_project(project, owner).revision == 1
+    archived = project_services.archive_project(project, owner)
+    when = archived.archived_at
+    again = project_services.archive_project(archived, owner)
+    assert (again.archived_at, again.revision) == (when, 2)
+
+
+def test_trash_keeps_archived_and_restore_brings_it_back_archived(user_factory):
+    owner = user_factory()
+    project = project_services.archive_project(create_project(owner=owner, title="A"), owner)
+    archived_at = project.archived_at
+    project = project_services.trash_project(project, owner)
+    assert project.archived_at == archived_at
+    project = project_services.restore_project(project, owner)
+    assert (project.archived_at, project.deleted_at) == (archived_at, None)
+
+
+def test_trash_leaves_children_untouched(user_factory, member):
+    owner = user_factory()
+    project = create_project(owner=owner, title="A")
+    member(project, "editor")
+    project_services.trash_project(project, owner)
+    assert ProjectMember.objects.filter(project=project).count() == 2
+
+
+def test_restore_keeps_slug_and_data(user_factory):
+    owner = user_factory()
+    project = create_project(owner=owner, title="Aryavarta", genres=["fantasy"])
+    project_services.trash_project(project, owner)
+    create_project(owner=owner, title="Aryavarta")  # takes aryavarta-2, not the trashed slug
+    restored = project_services.restore_project(fresh(project), owner)
+    assert (restored.slug, restored.genres) == ("aryavarta", ["fantasy"])
+
+
+@pytest.mark.parametrize("typed", ["aryavarta", "Aryavarta ", " Aryavarta", "Arya varta", ""])
+def test_purge_needs_the_exact_title(user_factory, typed):
+    owner = user_factory()
+    project = project_services.trash_project(create_project(owner=owner, title="Aryavarta"), owner)
+    with pytest.raises(DomainError) as caught:
+        project_services.purge_project(project, owner, typed)
+    assert (caught.value.code, caught.value.status_code) == ("purge_confirmation_mismatch", 422)
+    assert caught.value.field == "confirm_title"
+    assert Project.all_objects.filter(pk=project.pk).exists()
+
+
+def test_purge_compares_after_nfc(user_factory):
+    import unicodedata
+
+    owner = user_factory()
+    title = unicodedata.normalize("NFC", "Café क़िला")
+    project = project_services.trash_project(create_project(owner=owner, title=title), owner)
+    project_services.purge_project(project, owner, unicodedata.normalize("NFD", title))
+    assert not Project.all_objects.filter(pk=project.pk).exists()
+
+
+def test_purge_cascades_and_queues_media_removal_after_commit(
+    user_factory, member, monkeypatch, django_capture_on_commit_callbacks
+):
+    from projects import tasks
+
+    queued: list[str] = []
+    monkeypatch.setattr(tasks.delete_project_media, "delay", queued.append)
+    owner = user_factory()
+    project = create_project(owner=owner, title="Aryavarta")
+    member(project, "reader")
+    project_services.trash_project(project, owner)
+    with django_capture_on_commit_callbacks(execute=False) as callbacks:
+        project_services.purge_project(fresh(project), owner, "Aryavarta")
+        assert queued == []  # not before the commit
+    assert not Project.all_objects.filter(pk=project.pk).exists()
+    assert not ProjectMember.objects.filter(project_id=project.pk).exists()
+    assert len(callbacks) == 1
+    callbacks[0]()
+    assert queued == [str(project.pk)]
+
+
+def test_purge_refuses_a_universe_not_in_trash(user_factory):
+    owner = user_factory()
+    project = create_project(owner=owner, title="Aryavarta")
+    with pytest.raises(DomainError):
+        project_services.purge_project(project, owner, "Aryavarta")
+    assert Project.objects.filter(pk=project.pk).exists()
+
+
+def test_purge_after_uses_trash_days(user_factory):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    owner = user_factory()
+    project = create_project(owner=owner, title="A")
+    assert project_services.purge_after(project) is None
+    project = project_services.trash_project(project, owner)
+    deleted_at = project.deleted_at
+    assert deleted_at is not None
+    assert project_services.purge_after(project) == deleted_at + timedelta(days=30)
+    project.settings = {**project.settings, "trash_days": 7}
+    after = project_services.purge_after(project)
+    assert after == deleted_at + timedelta(days=7)
+    assert timezone.is_aware(after)

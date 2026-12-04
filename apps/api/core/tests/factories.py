@@ -3,6 +3,7 @@ tests/factories.py (accounts, projects)."""
 
 import factory
 
+from core.models import BackgroundJob
 from core.tests.models import ScopedNote
 
 
@@ -11,3 +12,12 @@ class ScopedNoteFactory(factory.django.DjangoModelFactory[ScopedNote]):
         model = ScopedNote
 
     title = factory.Sequence(lambda n: f"Note {n}")
+
+
+class BackgroundJobFactory(factory.django.DjangoModelFactory[BackgroundJob]):
+    """`BackgroundJobFactory(project=…, requested_by=…)`; queued `export` by default."""
+
+    class Meta:
+        model = BackgroundJob
+
+    job_kind = "export"

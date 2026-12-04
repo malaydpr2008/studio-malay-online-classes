@@ -21,11 +21,13 @@ What every run resets (spec US1; values in `_e2e_users.py`):
   passwords, wrong two-step codes, reset requests, re-authentication), per account and per IP.
   All of them, not only the three accounts', because allauth keys the wrong-password counter
   by request host + email and the per-IP counters by the browser's address, neither of which
-  is known here. Non-production stacks only.
+  is known here. Non-production stacks only. This includes the counters of addresses without
+  an account, such as `e2e-throttle@studio.test` used by the US1 throttle test.
 - universes (US2): every universe owned by the three accounts is deleted (with its members), so
   universes an E2E run created or changed are gone; then the golden universe "Aryavarta"
   (`/projects/aryavarta`) is built again for `e2e-owner` with `build_golden_universe` — fresh
   each run, with `e2e-owner` as its only member (`e2e-second` is never a member of it).
+- universe "Reader Check" (US4): owned by `e2e-owner`, with `e2e-second` as `reader`.
 """
 
 from collections.abc import Callable
@@ -38,7 +40,7 @@ from django.db import transaction
 
 from accounts.models import User
 from core.environment import running_prod_settings
-from core.management.commands._e2e_users import E2E_OWNER, E2E_USERS, E2EUser
+from core.management.commands._e2e_users import E2E_OWNER, E2E_SECOND, E2E_USERS, E2EUser
 
 ALLAUTH_RATE_LIMIT_PATTERN = "allauth:rl:*"  # allauth.core.internal.ratelimit.get_cache_key
 
@@ -130,6 +132,24 @@ def seed_golden_universe(context: SeedContext) -> None:
     context.log(f"built {refs.project.title} (/projects/{refs.project.slug}) for {E2E_OWNER.email}")
 
 
+READER_CHECK_TITLE = "Reader Check"
+
+
+def seed_reader_check(context: SeedContext) -> None:
+    """Universe "Reader Check" owned by `e2e-owner` with `e2e-second` as `reader` (US4 E2E:
+    a reader sees no archive/trash/edit controls)."""
+    from projects.services import add_member, create_project
+
+    owner = context.users[E2E_OWNER.email]
+    second = context.users[E2E_SECOND.email]
+    project = create_project(owner=owner, title=READER_CHECK_TITLE)
+    add_member(project=project, user=second, role="reader", invited_by=owner)
+    context.log(
+        f"built {project.title} (/projects/{project.slug}) for {E2E_OWNER.email}, "
+        f"{E2E_SECOND.email} as reader"
+    )
+
+
 SeedStep = Callable[[SeedContext], None]
 # In order. Later user stories append their steps here (see the module docstring).
 SEED_STEPS: tuple[SeedStep, ...] = (
@@ -137,6 +157,7 @@ SEED_STEPS: tuple[SeedStep, ...] = (
     clear_rate_limits,
     reset_universes,
     seed_golden_universe,
+    seed_reader_check,
 )
 
 

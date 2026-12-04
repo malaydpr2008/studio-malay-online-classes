@@ -6,7 +6,7 @@ from allauth.mfa.models import Authenticator
 from allauth.mfa.utils import is_mfa_enabled
 from rest_framework import serializers
 
-from accounts.choices import EditorFont, PageWidth
+from accounts.choices import EditorFont, PageWidth, Theme
 from accounts.models import User
 
 
@@ -42,3 +42,22 @@ class MeSerializer(serializers.ModelSerializer[User]):
 
     def get_mfa_enabled(self, user: User) -> bool:
         return bool(is_mfa_enabled(user, [Authenticator.Type.TOTP]))
+
+
+class EditorPrefsPatchSerializer(serializers.Serializer[dict[str, Any]]):
+    """Partial `editor_prefs` for PATCH /me/ (merged into the stored dict by the service)."""
+
+    font = serializers.ChoiceField(choices=EditorFont.choices, required=False)
+    font_size = serializers.IntegerField(min_value=14, max_value=28, required=False)
+    line_height = serializers.FloatField(min_value=1.5, max_value=2.2, required=False)
+    page_width = serializers.ChoiceField(choices=PageWidth.choices, required=False)
+    typewriter_scroll = serializers.BooleanField(required=False)
+
+
+class MeUpdateSerializer(serializers.Serializer[dict[str, Any]]):
+    """PATCH /me/ body (schema only: the service `accounts.services.update_me` validates)."""
+
+    display_name = serializers.CharField(max_length=100, required=False)
+    timezone = serializers.CharField(max_length=64, required=False)
+    preferred_theme = serializers.ChoiceField(choices=Theme.choices, required=False)
+    editor_prefs = EditorPrefsPatchSerializer(required=False)

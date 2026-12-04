@@ -6,9 +6,11 @@ only from the first abstract parent.
 """
 
 import uuid
-from typing import Any
+from typing import Any, ClassVar
 
 from django.db import models
+
+from core.choices import JobKind, JobStatus
 
 
 class UUIDModel(models.Model):
@@ -53,3 +55,48 @@ class ProjectScopedModel(UUIDModel, TimestampedModel):
 
     class Meta:
         abstract = True
+
+
+class BackgroundJob(UUIDModel):
+    """One table for all long work (docs/domain/08-jobs-exports-imports.md §1; data-model.md §5).
+
+    Helpers: `core/jobs.py`. Output files live in `MEDIA_ROOT/<project_id>/jobs/<id>/<file>`.
+    """
+
+    project = models.ForeignKey(
+        "projects.Project",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="jobs",
+    )  # NULL only for "create a new universe from a folder" (Slice 011)
+    requested_by = models.ForeignKey(
+        "accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    job_kind = models.CharField(max_length=32, choices=JobKind.choices)
+    status = models.CharField(max_length=16, choices=JobStatus.choices, default=JobStatus.QUEUED)
+    progress = models.IntegerField(default=0)
+    params = models.JSONField(default=dict)
+    result = models.JSONField(default=dict)
+    error_code = models.CharField(max_length=64, blank=True, default="")
+    error_message = models.TextField(blank=True, default="")
+    output_filename = models.CharField(max_length=255, blank=True, default="")
+    output_size_bytes = models.BigIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    objects: ClassVar[models.Manager["BackgroundJob"]] = models.Manager()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(progress__gte=0, progress__lte=100),
+                name="job_progress_range",
+            )
+        ]
+        indexes = [models.Index(fields=["project", "status"], name="job_project_status_idx")]
+
+    def __str__(self) -> str:
+        return f"{self.job_kind} {self.status} ({self.pk})"

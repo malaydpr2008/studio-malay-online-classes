@@ -36,7 +36,7 @@ studio-malay-online-classes/
 │   │   ├── portability/        # Exports (DOCX/EPUB/PDF/MD), manuscript import, Offline Project Folder, hardcopy pack
 │   │   ├── comics/             # AdaptationScript, ScriptBeat/Line, ComicIssue/Page/Panel/PanelOverlay, extractor, matcher, paginator, lettering, renderer (Slices 014–016)
 │   │   └── screenplay/         # RESERVED (Film slices 017–019) — do not create yet
-│   └── web/                    # Next.js 16 App Router (TS strict, Tailwind v4)
+│   └── web/                    # Next.js 16 App Router (TS strict, Tailwind v4, shadcn/ui primitives: ADR-0014)
 │       ├── src/app/            # Routes (docs/07 §2): auth, Universes dashboard, studio (/projects/[slug]/...)
 │       ├── src/features/       # One folder per feature: manuscript, editor, bible, media, timeline, continuity, maps, knowledge, backup, comics
 │       ├── src/components/     # Shared UI primitives + studio shell (Binder, Inspector, TopBar, CommandPalette)

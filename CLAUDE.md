@@ -2,7 +2,7 @@
 
 Self-hosted, private studio for whole story **universes**: novels, novellas, short stories and anthologies with a deep Story Bible (built-in + custom kinds), media galleries and maps, a timeline that tracks where everyone is and what they know (world state + continuity engine), a two-way offline Project Folder, and later automatic comics from stories (then films). Repo `malaydpr2008/studio-malay-online-classes`, developed on the home Ubuntu 26.04 server alongside `home-cloud` and `malay-online-classes`.
 
-The constitution `.specify/memory/constitution.md` (v1.3.1) wins over everything else. Keep `CLAUDE.md` and `GEMINI.md` (strictly under 24 KB) in sync.
+The constitution `.specify/memory/constitution.md` (v1.4.0) wins over everything else. Keep `CLAUDE.md` and `GEMINI.md` (strictly under 24 KB) in sync.
 
 ## Implementing anything? Start here
 1. `docs/guides/00-start-here.md` — authority order, how to start a slice, what never to do, when to stop and ask.
@@ -11,14 +11,14 @@ The constitution `.specify/memory/constitution.md` (v1.3.1) wins over everything
 Specs cite docs as `path §section`. Never build anything marked **Reserved**.
 
 ## Stack
-- **Frontend (`apps/web`):** Next.js 16 (App Router, TS strict), Tailwind v4 tokens (Light/Sepia/Dark, WCAG 2.2 AA), TipTap/ProseMirror, TanStack Query, SVG canvases (timeline, maps, comic pages). English UI; full Unicode + Devanagari content.
+- **Frontend (`apps/web`):** Next.js 16 (App Router, TS strict), Tailwind v4 tokens (Light/Sepia/Dark, WCAG 2.2 AA), shadcn/ui primitives on Radix restyled to our tokens (ADR-0014; no `next-themes`, no other component library), TipTap/ProseMirror, TanStack Query, SVG canvases (timeline, maps, comic pages). English UI; full Unicode + Devanagari content.
 - **Backend (`apps/api`):** Python 3.13, Django 5.2 + DRF + `drf-spectacular` + `django-allauth` headless (Email, Google OAuth, TOTP; `ALLOW_SIGNUPS=false`) + Celery/Redis. Apps: `core`, `accounts`, `projects`, `manuscript`, `world`, `media_lib`, `timeline`, `knowledge`, `portability`, `comics` (+ reserved `screenplay`).
 - **Client (`packages/api-client`):** generated from OpenAPI (`just gen-client`, `openapi-typescript` + `openapi-fetch`). Never hand-edit.
 - **Data & storage:** host PostgreSQL 17 (`studio_db`, role `studio_user`); private media on `/srv/hdd/media/studio-malay-online-classes/` served only via Django auth + Caddy `X-Accel-Redirect`. Images + documents only.
 - **Hosting:** Docker Compose stack `studio-prod` (≤ 1.5 GiB steady-state) in `home-cloud`'s `apps` VM, behind the existing Cloudflare Tunnel.
 
 ## Current status (2026-11-22)
-- **Planning:** complete and implementer-ready — docs `00`–`15`, `docs/domain/00`–`10`, `docs/guides/00`–`04`, ADRs `0001`–`0013`, constitution v1.3.1, 7-agent team.
+- **Planning:** complete and implementer-ready — docs `00`–`15`, `docs/domain/00`–`10`, `docs/guides/00`–`04`, ADRs `0001`–`0014`, constitution v1.4.0, 7-agent team.
 - **Order:** novel first (`000`–`013`), comics (`014`–`016`), film (`017`–`019`, deferred), AI node on a second PC (`020`, deferred), video/audio (`021`, blocked until static IP without Cloudflare).
 - **Slice 000 ✅ (2026-11-22):** dev stack in the dev VM (`just dev-up`), `just gate` (13 steps, ~2.5 min warm), PR workflow (since 2026-12-03 on GitHub-hosted runners; the repo is public), `hc-gate` checks Story Studio too (`home-cloud` R24, D21). Dev VM rules: see `docs/09-ops.md` §3.A.
 - **Next slice:** `001` — Accounts, Auth & Universe Workspace. Start with `/slice-kickoff 001`. Its PR may merge only after GitHub's `gate (just gate)` check passes (required on `main`).
@@ -46,7 +46,7 @@ Specs cite docs as `path §section`. Never build anything marked **Reserved**.
 | Offline Project Folder & hardcopies | `docs/14-offline-project-folder.md` |
 | Media scope & AI policy | `docs/15-media-and-ai-policy.md` |
 | Tests & golden universe "Aryavarta" | `docs/guides/04-testing-and-golden-universe.md` |
-| Decisions | `docs/adr/` (`0001`–`0013`) |
+| Decisions | `docs/adr/` (`0001`–`0014`) |
 | Measured results / known issues | `specs/*/validation.md` |
 
 ## Agent Team Delegation (`.claude/agents/`)

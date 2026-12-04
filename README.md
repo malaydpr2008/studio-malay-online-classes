@@ -16,7 +16,9 @@ sudo hc-dev exec studio-malay-online-classes -- just dev-up         # first buil
 sudo hc-dev status                                                  # the VM address, e.g. 10.30.0.2
 ```
 
-Open `http://<vm-address>:8180/` (studio) and `http://<vm-address>:8180/api/v1/health/` (API).
+Open `http://<vm-address>:8180/` (studio) and `http://<vm-address>:8180/api/v1/health/` (API). Sign-up is
+closed: create your account with `create_user` (below); the first sign-in sets up two-step codes. Restart the dev
+`web` container before long E2E runs (it grows during hours of hot reload).
 
 | Task | Command (prefix every line with `sudo hc-dev exec studio-malay-online-classes --`) |
 |---|---|
@@ -24,6 +26,7 @@ Open `http://<vm-address>:8180/` (studio) and `http://<vm-address>:8180/api/v1/h
 | Web tests / lint | `just web-test`, `just web-lint`, `just web-e2e` |
 | API schema → typed client | `just gen-client` |
 | Everything, like CI | `just gate` (tests the **committed** HEAD) |
+| Accounts & sample data | `just manage create_user --email you@example.com --display-name "You"`, `just seed-golden you@example.com` |
 | All recipes | `just` |
 
 - Edit files on the server as usual; the VM sees them at once. **Commit and push on the server**, not in the VM

@@ -135,7 +135,7 @@
 - [x] T066 [P] Devanagari pass: universe "आर्यावर्त" on card, shell h1, settings form — no clipped matras at 360 px (screenshot in validation.md) — Source: constitution V; contracts/ui.md §0
 - [x] T067 Run `qa-security-reviewer` on the diff against Constitution I–X and `checklists/security.md`; fix every BLOCK — Source: `docs/10-agent-team.md`
 - [x] T068 Run `ux-architect` pass/fail audit against contracts/ui.md; fix failures — Source: `docs/10-agent-team.md`
-- [ ] T069 Quickstart walk (quickstart.md §3) in the dev VM, timing SC-001 (sign-in → opened new universe < 60 s) and SC-004 (dashboard with 50 universes, first cards < 1 s) for `validation.md`; `just gate` green; then `/slice-wrapup` — Source: quickstart.md; spec SC-001, SC-004; constitution VIII
+- [x] T069 Quickstart walk (quickstart.md §3) in the dev VM, timing SC-001 (sign-in → opened new universe < 60 s) and SC-004 (dashboard with 50 universes, first cards < 1 s) for `validation.md`; `just gate` green; then `/slice-wrapup` — Source: quickstart.md; spec SC-001, SC-004; constitution VIII
 
 ## Dependencies & order
 

@@ -156,3 +156,57 @@ def test_owner_of_a_trashed_universe_gets_404(api_client_for, project_factory, c
     response = call(api_client_for(trashed.owner), method, route.url(trashed.id))
     assert response.status_code == 404, response.content
     assert response.json() == NOT_FOUND
+
+
+ALL_METHODS = ("get", "post", "put", "patch", "delete")
+UNMAPPED_CASES = [
+    (route, method)
+    for route in API_ROUTES
+    for method in [next((m for m in ALL_METHODS if m not in route.methods), None)]
+    if method is not None
+]
+
+
+def test_every_api_route_has_an_unmapped_method_to_try():
+    assert {r.template for r, _ in UNMAPPED_CASES} == {r.template for r in API_ROUTES}
+
+
+@pytest.mark.parametrize("case", UNMAPPED_CASES, ids=ids)
+def test_unmapped_method_is_405_in_our_shape_for_the_owner(api_client_for, project_factory, case):
+    """Permissions run before DRF's own 405: a method the route does not map must still be
+    405 `method_not_allowed`, never a 500 (docs/13-api.md §5)."""
+    route, method = case
+    project = project_factory(title="Aryavarta")
+    response = call(api_client_for(project.owner), method, route.url(project.id))
+    assert response.status_code == 405, response.content
+    body = response.json()
+    assert (body["type"], body["code"]) == ("validation_error", "method_not_allowed")
+    assert body["fields"] == {}
+    assert method.upper() in body["detail"]
+    assert Project.all_objects.get(pk=project.pk).deleted_at is None
+
+
+@pytest.mark.parametrize(
+    ("method", "suffix"),
+    [
+        ("put", ""),
+        ("post", ""),
+        ("put", "jobs/{job}/"),
+        ("patch", "jobs/{job}/"),
+        ("delete", "jobs/{job}/"),
+        ("post", "members/"),
+        ("post", "trash/"),
+        ("get", "archive/"),
+        ("put", "archive/"),
+        ("get", "trash/restore/"),
+    ],
+)
+def test_reported_unmapped_methods_for_every_role(
+    project_factory, member, api_client_for, method, suffix
+):
+    project = project_factory(title="Aryavarta")
+    url = f"/api/v1/projects/{project.id}/" + suffix.format(job=uuid.uuid4())
+    for role in ("owner", "editor", "illustrator", "reader"):
+        response = call(api_client_for(member(project, role)), method, url)
+        assert response.status_code == 405, (role, response.content)
+        assert response.json()["code"] == "method_not_allowed"

@@ -814,3 +814,22 @@ def test_actions_on_a_trashed_universe_other_than_restore_purge_are_404(owner, c
     for name in ("archive", "unarchive"):
         assert action(client, project, name).json() == NOT_FOUND
     assert client.delete(detail_url(project.id)).json() == NOT_FOUND
+
+
+def test_archived_universe_blocks_every_write_route(owner, client):
+    from core.tests.helpers import assert_archived_blocks_writes
+
+    project = create_project(owner=owner, title="Aryavarta")
+    p = f"{URL}{project.id}"
+    assert_archived_blocks_writes(
+        client,
+        project,
+        [
+            ("patch", f"{p}/", {"revision": 1, "subtitle": "x"}),
+            ("patch", f"{p}/", {"subtitle": "no revision"}),
+            ("post", f"{p}/trash/restore/", {"kind": "x", "id": str(project.id)}),
+            ("post", f"{p}/trash/purge/", {"kind": "x", "id": str(project.id)}),
+        ],
+    )
+    # the allowed ones still work afterwards
+    assert action(client, project, "unarchive").status_code == 200

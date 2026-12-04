@@ -7,7 +7,7 @@ Letters: r read, c create, u update, d soft delete, p purge, x special actions.
 from typing import TYPE_CHECKING, Final
 
 from django.core.exceptions import ImproperlyConfigured
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import MethodNotAllowed, NotFound
 from rest_framework.permissions import BasePermission
 
 from core.errors import MFASetupRequired
@@ -73,11 +73,17 @@ def role_allows(role: str, resource: str, letter: str) -> bool:
 
 def action_letter(view: "APIView") -> str:
     """The letter an action needs: standard actions by name, named actions declare
-    `@action(..., permission_letter="u")`."""
+    `@action(..., permission_letter="u")`.
+
+    A method the route does not map (DRF leaves `view.action` as None, and permissions run
+    before DRF's own 405) → 405 `method_not_allowed`, never a 500."""
+    action = getattr(view, "action", None)
+    if action is None:
+        request = getattr(view, "request", None)
+        raise MethodNotAllowed(getattr(request, "method", "") or "")
     declared = getattr(view, "permission_letter", None)
     if declared:
         return str(declared)
-    action = getattr(view, "action", None)
     if action in ACTION_LETTERS:
         return ACTION_LETTERS[action]
     raise ImproperlyConfigured(

@@ -59,6 +59,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     *(["django.contrib.messages.middleware.MessageMiddleware"] if ENABLE_ADMIN else []),
     "allauth.account.middleware.AccountMiddleware",
+    "accounts.headless_views.MFASecretUnreadableMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -185,6 +186,7 @@ ACCOUNT_EMAIL_VERIFICATION = "none"  # accounts are made by the owner (research 
 ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED = False  # link-based reset (research R7)
 ACCOUNT_PREVENT_ENUMERATION = True
 ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False  # same answer for unknown emails, no mail
+ACCOUNT_MAX_EMAIL_ADDRESSES = 1  # one sign-in address per account; no adding a second one
 ALLAUTH_TRUSTED_PROXY_COUNT = 1  # Caddy
 ACCOUNT_RATE_LIMITS = {
     "login_failed": "10/15m/key,30/15m/ip",

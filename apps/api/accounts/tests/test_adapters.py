@@ -151,3 +151,104 @@ def test_reauthenticate_codes_are_throttled_too(mfa_user):
         ).status_code
         == 429
     )
+
+
+def test_attempts_are_counted_before_the_code_is_checked(mfa_user):
+    """Five guesses still in flight (counted, not yet answered) leave no room for a sixth:
+    a check-then-record gap would let parallel guesses through."""
+    client = start_login(mfa_user)
+    adapter = MFAAdapter()
+    request = RequestFactory().post("/")
+    in_flight = [adapter.reserve_code_attempt(request, mfa_user) for _ in range(5)]
+    assert all(usage is not None for usage in in_flight)
+    assert adapter.reserve_code_attempt(request, mfa_user) is None
+    response = post(client, "/auth/2fa/authenticate", {"code": fresh_code(mfa_user.totp_secret)})
+    assert response.status_code == 429
+    for usage in in_flight:  # they were right after all
+        adapter.release_code_attempt(usage)
+    assert (
+        post(
+            client, "/auth/2fa/authenticate", {"code": fresh_code(mfa_user.totp_secret)}
+        ).status_code
+        == 200
+    )
+
+
+def test_the_count_is_taken_while_the_code_is_checked(mfa_user):
+    """During the check the attempt already uses a slot."""
+    from allauth.headless.mfa.views import AuthenticateView
+
+    client = start_login(mfa_user)
+    seen: list[bool] = []
+    original = AuthenticateView.handle_input
+
+    def spy(self, data):
+        adapter = MFAAdapter()
+        probe = [adapter.reserve_code_attempt(self.request, mfa_user) for _ in range(5)]
+        seen.append(probe[-1] is None)  # only 4 left: this attempt holds the 5th
+        for usage in probe:
+            adapter.release_code_attempt(usage)
+        return original(self, data)
+
+    with mock.patch.object(AuthenticateView, "handle_input", spy):
+        post(client, "/auth/2fa/authenticate", {"code": "000000"})
+    assert seen == [True]
+
+
+def test_right_codes_give_their_slot_back(mfa_user):
+    client = signed_in(mfa_user)  # one right code at sign-in
+    for _ in range(4):
+        assert post(client, "/auth/2fa/reauthenticate", {"code": "000000"}).status_code == 400
+    # 4 wrong ones counted; the right sign-in code was not
+    assert post(client, "/auth/2fa/reauthenticate", {"code": "000000"}).status_code == 400
+    assert post(client, "/auth/2fa/reauthenticate", {"code": "000000"}).status_code == 429
+
+
+# ── undecryptable secret (wrong MFA_ENCRYPTION_KEY): clear 503, user id only in the log ────
+
+
+def test_undecryptable_secret_at_the_code_step_is_503(mfa_user, settings, caplog):
+    from cryptography.fernet import Fernet
+
+    client = start_login(mfa_user)
+    stored = Authenticator.objects.get(user=mfa_user, type="totp").data["secret"]
+    settings.MFA_ENCRYPTION_KEY = Fernet.generate_key().decode()
+    response = post(client, "/auth/2fa/authenticate", {"code": fresh_code(mfa_user.totp_secret)})
+    assert response.status_code == 503
+    assert response.json()["errors"][0]["code"] == "mfa_unavailable"
+    assert str(mfa_user.pk) in caplog.text
+    assert stored not in caplog.text and mfa_user.totp_secret not in caplog.text
+    assert mfa_user.email not in caplog.text
+    assert client.get(f"{BROWSER}/auth/session").status_code == 401  # not signed in
+
+
+def test_middleware_turns_an_undecryptable_secret_elsewhere_into_503(mfa_user, caplog):
+    """Other allauth views (e.g. recovery codes after re-authentication) go through the
+    middleware; anything else passes through untouched."""
+    import json
+
+    from accounts.adapters import MFASecretUnreadable
+    from accounts.headless_views import MFASecretUnreadableMiddleware
+
+    middleware = MFASecretUnreadableMiddleware(lambda request: None)
+    request = RequestFactory().get(f"{BROWSER}/account/authenticators/recovery-codes")
+    request.user = mfa_user
+    response = middleware.process_exception(request, MFASecretUnreadable())
+    assert response.status_code == 503
+    assert json.loads(response.content)["errors"][0]["code"] == "mfa_unavailable"
+    assert str(mfa_user.pk) in caplog.text
+    assert middleware.process_exception(request, ValueError("other")) is None
+
+
+# ── one email address per account ─────────────────────────────────────────────────────────
+
+
+def test_a_second_email_address_cannot_be_added(mfa_user):
+    from allauth.account.models import EmailAddress
+
+    client = signed_in(mfa_user)
+    response = post(client, "/account/email", {"email": "second@studio.test"})
+    assert response.status_code == 400
+    assert list(EmailAddress.objects.filter(user=mfa_user).values_list("email", flat=True)) == [
+        mfa_user.email
+    ]

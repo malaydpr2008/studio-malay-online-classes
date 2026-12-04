@@ -359,3 +359,44 @@ def test_purge_after_uses_trash_days(user_factory):
     after = project_services.purge_after(project)
     assert after == deleted_at + timedelta(days=7)
     assert timezone.is_aware(after)
+
+
+def test_purge_does_nothing_if_restored_meanwhile(user_factory, monkeypatch):
+    """The purge re-reads the row under a lock: a restore that won the race is kept."""
+    from projects import tasks
+
+    queued: list[str] = []
+    monkeypatch.setattr(tasks.delete_project_media, "delay", queued.append)
+    owner = user_factory()
+    stale = project_services.trash_project(create_project(owner=owner, title="Aryavarta"), owner)
+    project_services.restore_project(fresh(stale), owner)  # another request restores it
+    assert stale.deleted_at is not None  # our copy still says "in Trash"
+    project_services.purge_project(stale, owner, "Aryavarta")
+    assert Project.objects.filter(pk=stale.pk).exists()
+    assert ProjectMember.objects.filter(project_id=stale.pk).exists()
+    assert queued == []
+
+
+def test_purge_twice_is_harmless(user_factory, monkeypatch):
+    from projects import tasks
+
+    monkeypatch.setattr(tasks.delete_project_media, "delay", lambda project_id: None)
+    owner = user_factory()
+    project = project_services.trash_project(create_project(owner=owner, title="A"), owner)
+    project_services.hard_delete_project(project)
+    project_services.hard_delete_project(project)  # the row is gone: nothing to do
+    assert not Project.all_objects.filter(pk=project.pk).exists()
+
+
+def test_purge_locks_the_row(user_factory, monkeypatch):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from projects import tasks
+
+    monkeypatch.setattr(tasks.delete_project_media, "delay", lambda project_id: None)
+    owner = user_factory()
+    project = project_services.trash_project(create_project(owner=owner, title="A"), owner)
+    with CaptureQueriesContext(connection) as context:
+        project_services.hard_delete_project(project)
+    assert any("FOR UPDATE" in q["sql"] for q in context.captured_queries)

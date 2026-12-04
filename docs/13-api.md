@@ -63,6 +63,7 @@ Where the new codes come from:
 - `mfa_setup_required` (403, `permission_denied`): signed in but no TOTP yet (§1).
 - `revision_required` (400, `validation_error`): see above.
 - `project_not_trashed` (409): raised only by `projects.services.purge_project` as a safety check; the API cannot reach it because `purge/` answers 404 for a universe that is not in Trash.
+- `mfa_unavailable` (503, allauth error shape on `/_allauth/`): a stored two-step secret cannot be decrypted (wrong or lost `MFA_ENCRYPTION_KEY`); the log names the user id only.
 
 ## 6. Permission matrix
 Non-members always get 404. Rows are resources; cells say which actions the role may do (R = read, C = create, U = update, D = soft delete, P = purge, X = special actions).

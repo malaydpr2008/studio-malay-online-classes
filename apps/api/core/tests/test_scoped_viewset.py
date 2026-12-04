@@ -198,3 +198,18 @@ def test_id_used_in_another_project_is_409_never_200(project, project_factory, a
     assert response.status_code == 409
     assert response.json()["code"] == "id_conflict"
     assert "Beat" not in response.content.decode()
+
+
+def test_shared_archived_helper_on_the_test_viewset(project, api_client_for):
+    from core.tests.helpers import assert_archived_blocks_writes
+
+    note = ScopedNoteFactory.create(project=project)
+    assert_archived_blocks_writes(
+        api_client_for(project.owner),
+        project,
+        [
+            ("post", notes_url(project.id), {"title": "x"}),
+            ("patch", notes_url(project.id, f"{note.id}/"), {"title": "y", "revision": 1}),
+            ("delete", notes_url(project.id, f"{note.id}/"), None),
+        ],
+    )

@@ -274,7 +274,16 @@ def hard_delete_project(project: Project) -> None:
 
     if project.deleted_at is None:  # never purge a universe that is not in Trash
         raise DomainError("project_not_trashed", "Move the universe to Trash first.", status=409)
-    project_id = str(project.pk)
-    project.delete()
+    # Re-read under a row lock: a restore (or another purge) may have won meanwhile.
+    locked = (
+        Project.all_objects.select_for_update()
+        .filter(pk=project.pk, deleted_at__isnull=False)
+        .first()
+    )
+    if locked is None:
+        logger.info("purge skipped for project %s: restored or already gone", project.pk)
+        return
+    project_id = str(locked.pk)
+    locked.delete()
     logger.info("purged project %s", project_id)
     transaction.on_commit(lambda: delete_project_media.delay(project_id))

@@ -12,7 +12,7 @@ from allauth.core.internal import ratelimit
 from allauth.mfa.adapter import DefaultMFAAdapter
 from allauth.mfa.models import Authenticator
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
@@ -22,6 +22,17 @@ from django.http import HttpRequest
 # rate (10/15m per key in R7) and answers 400 `too_many_login_attempts`, so we count separately.
 MFA_WRONG_CODE_ACTION = "mfa_wrong_code"
 MFA_WRONG_CODE_RATES = {MFA_WRONG_CODE_ACTION: "5/5m/key"}
+
+
+class MFASecretUnreadable(Exception):
+    """A stored two-step secret cannot be decrypted with `MFA_ENCRYPTION_KEY`."""
+
+
+MFA_UNAVAILABLE_CODE = "mfa_unavailable"
+MFA_UNAVAILABLE_MESSAGE = (
+    "Two-step sign-in cannot be checked right now. Please try again later or contact the "
+    "owner of this studio."
+)
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -55,7 +66,11 @@ class MFAAdapter(DefaultMFAAdapter):
         return mfa_fernet().encrypt(text.encode()).decode()
 
     def decrypt(self, encrypted_text: str) -> str:
-        return mfa_fernet().decrypt(encrypted_text.encode()).decode()
+        try:
+            return mfa_fernet().decrypt(encrypted_text.encode()).decode()
+        except InvalidToken as error:
+            # wrong or rotated MFA_ENCRYPTION_KEY, or a damaged row: never log the value
+            raise MFASecretUnreadable() from error
 
     def can_delete_authenticator(self, authenticator: Authenticator) -> bool:
         # Two-step is required for every account (Clarification Q1): TOTP cannot be switched off.
@@ -66,23 +81,20 @@ class MFAAdapter(DefaultMFAAdapter):
     def _wrong_code_key(user: Any) -> str:
         return f"mfa-wrong-code-user-{user.pk}"
 
-    def wrong_code_allowed(self, request: HttpRequest, user: Any) -> bool:
-        """False once the account has used up its wrong codes for the window."""
-        usage = ratelimit.consume(
+    def reserve_code_attempt(self, request: HttpRequest, user: Any) -> Any:
+        """Count this attempt **before** the code is checked (atomic under allauth's cache
+        lock), so parallel guesses cannot slip past the limit. None → the account has no
+        attempts left in the window (answer 429). A correct code gives its slot back with
+        `release_code_attempt`, so only wrong codes stay counted (spec FR-005a)."""
+        return ratelimit.consume(
             request,
             app="accounts",
             action=MFA_WRONG_CODE_ACTION,
             config=MFA_WRONG_CODE_RATES,
             key=self._wrong_code_key(user),
-            dry_run=True,
         )
-        return usage is not None
 
-    def record_wrong_code(self, request: HttpRequest, user: Any) -> None:
-        ratelimit.consume(
-            request,
-            app="accounts",
-            action=MFA_WRONG_CODE_ACTION,
-            config=MFA_WRONG_CODE_RATES,
-            key=self._wrong_code_key(user),
-        )
+    @staticmethod
+    def release_code_attempt(usage: Any) -> None:
+        if usage is not None:
+            usage.rollback()

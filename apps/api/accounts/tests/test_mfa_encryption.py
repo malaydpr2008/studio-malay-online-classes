@@ -7,7 +7,7 @@ from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from cryptography.fernet import Fernet, InvalidToken
 from django.core.exceptions import ImproperlyConfigured
 
-from accounts.adapters import MFAAdapter
+from accounts.adapters import MFAAdapter, MFASecretUnreadable
 from accounts.tests.flows import ME, signed_in
 
 pytestmark = pytest.mark.django_db
@@ -46,8 +46,10 @@ def test_sign_in_with_encrypted_secret_works(mfa_user):
 def test_another_key_cannot_read_the_secret(mfa_user, settings):
     stored = Authenticator.objects.get(user=mfa_user, type=Authenticator.Type.TOTP).data["secret"]
     settings.MFA_ENCRYPTION_KEY = Fernet.generate_key().decode()
-    with pytest.raises(InvalidToken):
+    with pytest.raises(MFASecretUnreadable) as caught:
         MFAAdapter().decrypt(stored)
+    assert isinstance(caught.value.__cause__, InvalidToken)
+    assert stored not in str(caught.value)
 
 
 @pytest.mark.parametrize("key", ["", "not-a-fernet-key"])

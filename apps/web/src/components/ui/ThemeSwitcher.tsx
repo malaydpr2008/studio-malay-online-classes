@@ -26,7 +26,8 @@ function currentTheme(): Theme {
   return THEMES.includes(value as Theme) ? (value as Theme) : "light";
 }
 
-function applyTheme(next: Theme): void {
+/** Set the theme on <html> and remember it (reused by /me and the session sync, contracts/ui.md §0). */
+export function applyTheme(next: Theme): void {
   document.documentElement.setAttribute("data-theme", next);
   try {
     localStorage.setItem(THEME_STORAGE_KEY, next);
@@ -35,9 +36,14 @@ function applyTheme(next: Theme): void {
   }
 }
 
+/** The theme currently on <html data-theme>; `null` while rendering on the server. */
+export function useDocumentTheme(): Theme | null {
+  return useSyncExternalStore(subscribe, currentTheme, () => null);
+}
+
 /** Display preference only (kept in localStorage; never used for anything security-related). */
 export function ThemeSwitcher() {
-  const theme = useSyncExternalStore(subscribe, currentTheme, () => null);
+  const theme = useDocumentTheme();
 
   return (
     <fieldset className="flex gap-2">

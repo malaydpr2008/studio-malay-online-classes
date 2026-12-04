@@ -15,7 +15,7 @@ from uuid import UUID
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 
 from core.errors import DomainError
 from core.revision import update_with_revision
@@ -204,10 +204,16 @@ def update_project(project: Project, user: Any, revision: int, **fields: Any) ->
 def _set_state(project: Project, **changes: Any) -> Project:
     """Apply a state change and bump `revision` (no client revision: these are idempotent
     actions, data-model.md §3)."""
-    Project.all_objects.filter(pk=project.pk).update(
+    updated = Project.all_objects.filter(pk=project.pk).update(
         **changes, revision=F("revision") + 1, updated_at=timezone.now()
     )
-    project.refresh_from_db()
+    try:
+        if updated == 0:
+            raise Project.DoesNotExist
+        project.refresh_from_db()
+    except Project.DoesNotExist:
+        # a purge won the row lock first: the universe is gone → the usual 404
+        raise NotFound() from None
     return project
 
 

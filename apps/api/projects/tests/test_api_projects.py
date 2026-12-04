@@ -833,3 +833,21 @@ def test_archived_universe_blocks_every_write_route(owner, client):
     )
     # the allowed ones still work afterwards
     assert action(client, project, "unarchive").status_code == 200
+
+
+def test_restore_losing_to_a_purge_answers_the_usual_404(owner, client, monkeypatch):
+    from projects import services, tasks
+    from projects import views as project_views
+
+    monkeypatch.setattr(tasks.delete_project_media, "delay", lambda project_id: None)
+    project = create_project(owner=owner, title="Aryavarta")
+    client.delete(detail_url(project.id))
+    real_restore = services.restore_project
+
+    def purge_wins_first(target, user):
+        services.hard_delete_project(Project.all_objects.get(pk=target.pk))
+        return real_restore(target, user)
+
+    monkeypatch.setattr(project_views.services, "restore_project", purge_wins_first)
+    response = action(client, project, "restore")
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)

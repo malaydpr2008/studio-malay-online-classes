@@ -1,6 +1,7 @@
 """Production refusal for test-data commands is an allow-list (core/environment.py)."""
 
 import pytest
+from django.conf import settings as django_settings
 
 from core.environment import running_prod_settings
 
@@ -48,3 +49,30 @@ def test_seed_e2e_refuses_unknown_settings(settings):
     settings.SETTINGS_MODULE = "config.settings.staging"
     with pytest.raises(CommandError, match="production"):
         call_command("seed_e2e")
+
+
+@pytest.mark.parametrize("mode", ["require", "verify-full", "REQUIRE"])
+def test_database_with_ssl_counts_as_production(settings, monkeypatch, mode):
+    settings.SETTINGS_MODULE = "config.settings.ci"
+    settings.SESSION_COOKIE_SECURE = False
+    # patched in place and undone by monkeypatch (no database access in these tests)
+    monkeypatch.setitem(django_settings.DATABASES["default"]["OPTIONS"], "sslmode", mode)
+    assert running_prod_settings() is True
+
+
+@pytest.mark.parametrize("mode", ["disable", "prefer"])
+def test_database_without_required_ssl_is_fine(settings, monkeypatch, mode):
+    settings.SETTINGS_MODULE = "config.settings.ci"
+    settings.SESSION_COOKIE_SECURE = False
+    # patched in place and undone by monkeypatch (no database access in these tests)
+    monkeypatch.setitem(django_settings.DATABASES["default"]["OPTIONS"], "sslmode", mode)
+    assert running_prod_settings() is False
+
+
+def test_database_url_with_sslmode_require_counts_as_production(settings, monkeypatch):
+    settings.SETTINGS_MODULE = "config.settings.ci"
+    settings.SESSION_COOKIE_SECURE = False
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:p@db:5432/studio_db?sslmode=require")
+    assert running_prod_settings() is True
+    monkeypatch.setenv("DATABASE_URL", "postgres://u:p@db:5432/studio_db")
+    assert running_prod_settings() is False

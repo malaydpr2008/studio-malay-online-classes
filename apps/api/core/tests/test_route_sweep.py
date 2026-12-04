@@ -210,3 +210,13 @@ def test_reported_unmapped_methods_for_every_role(
         response = call(api_client_for(member(project, role)), method, url)
         assert response.status_code == 405, (role, response.content)
         assert response.json()["code"] == "method_not_allowed"
+
+
+@pytest.mark.parametrize("case", [c for c in UNMAPPED_CASES if c[0].project_scoped], ids=ids)
+def test_unmapped_method_from_a_non_member_is_the_standard_404(stranger, project_factory, case):
+    """A non-member never learns which methods a universe's routes accept."""
+    route, method = case
+    real = project_factory(title="Aryavarta")
+    response = call(stranger, method, route.url(real.id))
+    assert response.status_code == 404, response.content
+    assert response.json() == NOT_FOUND

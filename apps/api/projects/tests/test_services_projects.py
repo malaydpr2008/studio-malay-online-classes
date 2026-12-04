@@ -400,3 +400,17 @@ def test_purge_locks_the_row(user_factory, monkeypatch):
     with CaptureQueriesContext(connection) as context:
         project_services.hard_delete_project(project)
     assert any("FOR UPDATE" in q["sql"] for q in context.captured_queries)
+
+
+def test_restore_after_a_purge_won_is_not_found(user_factory, monkeypatch):
+    """The restore waited on the purge's row lock and the purge won: 404, not a 500."""
+    from rest_framework.exceptions import NotFound
+
+    from projects import tasks
+
+    monkeypatch.setattr(tasks.delete_project_media, "delay", lambda project_id: None)
+    owner = user_factory()
+    stale = project_services.trash_project(create_project(owner=owner, title="A"), owner)
+    project_services.hard_delete_project(fresh(stale))
+    with pytest.raises(NotFound):
+        project_services.restore_project(stale, owner)

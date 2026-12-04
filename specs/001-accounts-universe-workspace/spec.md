@@ -17,6 +17,7 @@
 | `docs/domain/00-conventions.md` | §1 (apps `core`, `accounts`, `projects`), §2 (app file layout), §3 (base models), §4 (field vocabulary), §5 (soft delete, trash, restore, purge), §6 (ordering), §7 (revision), §9 (exactly-one-of), §10 (validation layers), §11 (indexes), §12 (not allowed) |
 | `docs/domain/01-accounts-projects.md` | §1 `User`, §2 `Project`, §3 `ProjectMember`, §4 access rules, §5 delete rules |
 | `docs/domain/08-jobs-exports-imports.md` | §1 `BackgroundJob` (model + job endpoints only) — see Doc issue D1 |
+| `docs/domain/03-richtext.md` | §1 allowed schema, §2 plain-text projection (for `Project.description`) — see Doc issue D2 |
 | `docs/13-api.md` | §1 basics, §2 lists & pagination, §3 writes, §4 concurrency, §5 errors, §6 permission matrix, §7.1 endpoints |
 | `docs/07-ui-and-information-architecture.md` | §2 (rows for 001: `/auth/*`, `/`, `/me`, `/projects/[slug]/settings/*`), §3 (shell), §5 (tokens), §7 (screen states), §8 (accessibility) |
 | `docs/guides/02-backend-playbook.md` | §1 (allowed packages), §3 (shared pieces), §4 (rules of thumb), §5 (test recipe) |

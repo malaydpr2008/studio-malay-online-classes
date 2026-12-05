@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @import "../styles/tokens.css";
 
 /* Expose the semantic tokens to Tailwind utilities: bg-paper, text-primary, border-subtle, … */
@@ -19,6 +20,8 @@
   --color-conflict-error: var(--conflict-error);
   --color-conflict-warning: var(--conflict-warning);
   --color-conflict-info: var(--conflict-info);
+  --color-on-accent: var(--on-accent);
+  --color-scrim: var(--scrim);
   --font-sans: "Inter", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-serif: "Literata", "Noto Serif Devanagari", Georgia, serif;
 }
@@ -31,4 +34,15 @@ html {
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
+}
+
+/* Respect "reduce motion" for every animation, incl. the tw-animate-css enter/exit ones (playbook §2.1 step 4). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

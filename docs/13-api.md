@@ -7,6 +7,7 @@
 - Base path: `/api/v1/`. JSON only (`application/json`), except uploads (`multipart/form-data`) and file downloads.
 - Field names: `snake_case`. IDs: UUID strings. Real-world times: ISO 8601 UTC (`2026-11-22T10:15:00Z`). Story time: integer ticks + `time_input` objects (`docs/domain/06-timeline.md` §5).
 - Auth: `django-allauth` headless **browser** session (cookie + CSRF header `X-CSRFToken`). No tokens in `localStorage`. All `/api/v1/` endpoints except `health/` require login.
+- **Two-step sign-in (TOTP) is required for every account.** Every `/api/v1/` route except `health/` and `GET /me/` also needs TOTP set up; a signed-in user without it gets `403 mfa_setup_required`. `GET /me/` stays open so the web app can read `mfa_enabled` and send the user to setup.
 - OpenAPI: `drf-spectacular`. Every view has `@extend_schema(operation_id=..., tags=[...], request=..., responses=...)`.
   - `operation_id` = `<resource>_<action>`, e.g. `scenes_list`, `scenes_retrieve`, `scenes_content_update`, `binder_move`.
   - `tags` = Django app name (`manuscript`, `world`, …).
@@ -51,7 +52,18 @@ Custom exception handler `core/errors.py::api_exception_handler`:
 | 422 | `domain_error` | Valid shape but breaks a domain rule. |
 | 429 | `rate_limited` | Login/upload throttles. |
 
-**Stable domain codes** (add new ones here): `module_not_available`, `work_kind_incompatible`, `chapter_required`, `wrong_container`, `tree_cycle`, `tree_too_deep`, `entity_in_use`, `entity_type_in_use`, `merge_kind_mismatch`, `custom_field_invalid`, `richtext_invalid`, `relative_cycle`, `event_has_dependents`, `calendar_in_use`, `managed_by_scene`, `time_out_of_range`, `time_input_invalid`, `look_wrong_owner`, `media_kind_not_enabled`, `file_type_not_allowed`, `file_too_large`, `document_not_utf8`, `asset_in_use_by_map`, `reference_only_in_export`, `id_conflict`, `import_unsafe_archive`, `import_expired`, `job_limit_reached`, `last_owner`, `revision_required`.
+Other client errors (405, 406, 415, malformed JSON) use the same shape with type `validation_error` and DRF's own code (e.g. `method_not_allowed`, `parse_error`). A missing `revision` on `PATCH`/`PUT` is 400 `validation_error` with code `revision_required` and `fields.revision`. The allauth endpoints under `/_allauth/` are **not** wrapped: they keep allauth's own error shape.
+
+**Stable domain codes** (add new ones here): `module_not_available`, `work_kind_incompatible`, `chapter_required`, `wrong_container`, `tree_cycle`, `tree_too_deep`, `entity_in_use`, `entity_type_in_use`, `merge_kind_mismatch`, `custom_field_invalid`, `richtext_invalid`, `relative_cycle`, `event_has_dependents`, `calendar_in_use`, `managed_by_scene`, `time_out_of_range`, `time_input_invalid`, `look_wrong_owner`, `media_kind_not_enabled`, `file_type_not_allowed`, `file_too_large`, `document_not_utf8`, `asset_in_use_by_map`, `reference_only_in_export`, `id_conflict`, `import_unsafe_archive`, `import_expired`, `job_limit_reached`, `last_owner`, `revision_required`, `slug_taken`, `purge_confirmation_mismatch`, `project_archived`, `mfa_setup_required`, `project_not_trashed`.
+
+Where the new codes come from:
+- `slug_taken` (409, `fields.slug`): `PATCH /projects/{p}/` with a slug the owner already uses.
+- `purge_confirmation_mismatch` (422): `purge/` with a `confirm_title` that does not match.
+- `project_archived` (409, `domain_error`): any write in an archived universe (§6).
+- `mfa_setup_required` (403, `permission_denied`): signed in but no TOTP yet (§1).
+- `revision_required` (400, `validation_error`): see above.
+- `project_not_trashed` (409): raised only by `projects.services.purge_project` as a safety check; the API cannot reach it because `purge/` answers 404 for a universe that is not in Trash.
+- `mfa_unavailable` (503, allauth error shape on `/_allauth/`): a stored two-step secret cannot be decrypted (wrong or lost `MFA_ENCRYPTION_KEY`); the log names the user id only.
 
 ## 6. Permission matrix
 Non-members always get 404. Rows are resources; cells say which actions the role may do (R = read, C = create, U = update, D = soft delete, P = purge, X = special actions).
@@ -73,6 +85,13 @@ Non-members always get 404. Rows are resources; cells say which actions the role
 | Imports (manuscript, folder) | X | X | — | — |
 | Comics (scripts, issues, pages, panels, overlays) | R C U D P | R C U D | R C U D | R |
 | Trash: restore / purge | restore, purge | restore | restore (media/comics) | — |
+| Background jobs (`jobs/{id}/`, `download/`) | R X (cancel) | R X (cancel) | R (cancel own) | R (cancel own) |
+
+**Trash letters.** Every trash action needs read on `core.trash` (readers get 403). `restore/` then needs `d`, and `purge/` needs `p`, on the **kind's own resource** (e.g. a scene needs `manuscript.structure`). A role that hides the kind's resource (`None`) gets 404. Note (security review, Slice 001): because `world.map` gives the illustrator `d`, the rule also lets an illustrator restore maps; decide at Slice 009 whether that is wanted or the map rule needs narrowing.
+
+**Jobs.** Anyone who is a member may read a job and download its output. Cancel is for the owner, an editor, or the member who started the job (otherwise 403). A finished job is returned unchanged. Before export jobs exist (Slices 011/012): readers must not download exports containing `knowledge.secret` content, and `portability.export` gives the illustrator `x` while the matrix allows comic exports only — the export views must enforce both.
+
+**Archived lock.** In an archived universe every unsafe method (`POST`, `PATCH`, `PUT`, `DELETE`) answers `409 project_archived`. Still allowed: `archive/`, `unarchive/`, `DELETE` of the universe (to Trash), `restore/`, `purge/` and job cancel. Reads are never blocked. The check runs after sign-in, membership and role checks, and before the body is read.
 
 Implement as one table in code: `core/permissions.py::ROLE_RULES = {"manuscript.scene": {"owner": "rcudpx", "editor": "rcudx", ...}}`, checked by `ProjectRolePermission`. Every viewset declares its `permission_resource` key. Tests: for each resource key, one allowed and one denied case per role (`tests/test_permissions.py` uses a parametrized table).
 
@@ -83,15 +102,16 @@ Implement as one table in code: `core/permissions.py::ROLE_RULES = {"manuscript.
 | Method & path | Purpose |
 |---|---|
 | `GET /health/` | Liveness (no auth). |
-| `GET/PATCH /me/` | Profile, theme, timezone, `editor_prefs`. |
-| `GET/POST /projects/` | List my universes (filters: `archived`, `q`) / create. |
-| `GET /projects/by-slug/{slug}/` | Resolve a slug from the URL to the project (for routing). |
+| `GET/PATCH /me/` | Profile, theme, timezone, `editor_prefs` (merged key by key; `domain/01` §1). `GET` also returns `mfa_enabled`. |
+| `GET/POST /projects/` | List my universes / create. Filters: `archived=true|false` (default `false`); `trashed=true` (only universes I own that are in Trash; ignores `archived`; each row has `purge_after`); `q` (title contains, any case); `ordering` = `title`, `-title`, `updated_at`, `-updated_at` (default `-updated_at`). Cursor-paginated. |
+| `GET /projects/by-slug/{slug}/` | Resolve a slug from the URL to the project (for routing). Looks only among universes the caller is a member of and prefers one they own (slugs are unique per owner only). Missing, not a member and trashed all give the same 404 body. |
 | `GET/PATCH/DELETE /projects/{p}/` | Detail / update / soft delete. |
-| `POST /projects/{p}/archive/`, `/unarchive/`, `/restore/` | |
+| `POST /projects/{p}/archive/`, `/unarchive/`, `/restore/` | Owner only. `restore/` finds the universe among those the caller owns, trashed included. |
+| `POST /projects/{p}/purge/` `{confirm_title}` | Owner only; the universe must be in Trash (else 404). `confirm_title` must equal the title after NFC (case and spaces count), else 422 `purge_confirmation_mismatch`. → 204. |
 | `GET /projects/{p}/members/` | array. |
 | `GET /projects/{p}/trash/` | Trashed items across kinds: `{kind, id, title, deleted_at}`; filter `kind`. |
 | `POST /projects/{p}/trash/restore/` `{kind, id}` · `POST /projects/{p}/trash/purge/` `{kind, id}` | |
-| `GET /projects/{p}/jobs/{id}/` · `GET /projects/{p}/jobs/{id}/download/` · `POST /projects/{p}/jobs/{id}/cancel/` | Background jobs. |
+| `GET /projects/{p}/jobs/{id}/` · `GET /projects/{p}/jobs/{id}/download/` · `POST /projects/{p}/jobs/{id}/cancel/` | Background jobs (§6 for who may cancel). A job of another universe is 404. |
 
 ### 7.2 Manuscript (002–003)
 | Method & path | Purpose |

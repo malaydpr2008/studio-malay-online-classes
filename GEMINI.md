@@ -17,11 +17,12 @@ Specs cite docs as `path §section`. Never build anything marked **Reserved**.
 - **Data & storage:** host PostgreSQL 17 (`studio_db`, role `studio_user`); private media on `/srv/hdd/media/studio-malay-online-classes/` served only via Django auth + Caddy `X-Accel-Redirect`. Images + documents only.
 - **Hosting:** Docker Compose stack `studio-prod` (≤ 1.5 GiB steady-state) in `home-cloud`'s `apps` VM, behind the existing Cloudflare Tunnel.
 
-## Current status (2026-11-22)
+## Current status (2026-12-05)
 - **Planning:** complete and implementer-ready — docs `00`–`15`, `docs/domain/00`–`10`, `docs/guides/00`–`04`, ADRs `0001`–`0014`, constitution v1.4.0, 7-agent team.
 - **Order:** novel first (`000`–`013`), comics (`014`–`016`), film (`017`–`019`, deferred), AI node on a second PC (`020`, deferred), video/audio (`021`, blocked until static IP without Cloudflare).
 - **Slice 000 ✅ (2026-11-22):** dev stack in the dev VM (`just dev-up`), `just gate` (13 steps, ~2.5 min warm), PR workflow (since 2026-12-03 on GitHub-hosted runners; the repo is public), `hc-gate` checks Story Studio too (`home-cloud` R24, D21). Dev VM rules: see `docs/09-ops.md` §3.A.
-- **Next slice:** `001` — Accounts, Auth & Universe Workspace. Start with `/slice-kickoff 001`. Its PR may merge only after GitHub's `gate (just gate)` check passes (required on `main`).
+- **Slice 001 ✅ (2026-12-05):** sign-in with required TOTP (allauth headless), universes (create, open, settings, archive, Trash 30 days + nightly purge), `/me` preferences, roles table, route sweep, BackgroundJob + Trash registry building blocks, golden "Aryavarta". Gate ~12 min (e2e ~10 min). Known issue: fonts not self-hosted (follow-up, Slice 003). Go-live items in `docs/09-ops.md`. Details: `specs/001-accounts-universe-workspace/validation.md`.
+- **Next slice:** `002` — Works & Manuscript Structure. Start with `/slice-kickoff 002`. Its PR may merge only after GitHub's `gate (just gate)` check passes (required on `main`).
 - **Owner to confirm at Slice 011 kickoff:** Offline Project Folder layout (DRAFT v0 in `docs/14-offline-project-folder.md` §3).
 
 ## Read before touching

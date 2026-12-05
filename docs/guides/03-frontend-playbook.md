@@ -73,6 +73,7 @@ Behaviour (focus trap, arrow keys, `Escape`, ARIA) comes from Radix through shad
 1. Only names from ADR-0014 decision 4. Anything else needs a line in the slice plan's "New Dependencies" table.
 2. In `apps/web`: `pnpm dlx shadcn@latest add <name>`. Never use `--overwrite` on a file we already restyled.
 3. `git diff src/app/globals.css`: if the CLI changed it, revert those lines.
+   Also check the CLI's other side effects (seen with shadcn 4.24, 2026-12-04): it may write `import { cn } from "cn"` instead of `@/lib/utils`, and add the unrelated npm packages `cn` and `next-themes` to `package.json`. Fix the import and revert `package.json`/`pnpm-lock.yaml` to their state before the CLI ran.
 4. Restyle the new file **by hand** with the table below. Do not use global search-and-replace: `bg-primary`, `bg-accent` and `bg-muted` exist in both systems with **different meanings** (ours: `primary` = main text colour, `accent` = accent ink, `muted` = muted text).
 5. Keep every Radix part, `aria-*` and `data-slot` attribute. Do not remove behaviour to simplify styling.
 6. Run `pnpm --filter web test` (contrast, no-raw-hex and ui-classes guards).

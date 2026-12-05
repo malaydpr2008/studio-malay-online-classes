@@ -10,8 +10,8 @@ All studio routes live under `apps/web/src/app/(studio)/projects/[slug]/`. "Univ
 
 | Route | Screen | Slice |
 |---|---|---|
-| `/auth/login`, `/auth/mfa`, `/auth/reset` | Auth (allauth headless) | 001 |
-| `/` | **Universes dashboard**: cards (cover, title, works count, words, open conflicts, last edited), New universe, archived filter | 001 |
+| `/auth/login`, `/auth/mfa`, `/auth/reset` | Auth (allauth headless). `/auth/mfa` also does first-time two-step setup (`?setup=1`; step 0 "Confirm your password", then QR code and first code, then recovery codes) | 001 |
+| `/` | **Universes dashboard**: cards (cover, title, works count, words, open conflicts, last edited), New universe. Three views: Active, Archived and Trash (`?view=active|archived|trash`); Trash lists universes the owner deleted, with Restore and Delete forever | 001 |
 | `/me` | Profile, editor preferences, theme, timezone, 2FA, Google | 001 |
 | `/projects/[slug]` | Redirect to last view (default: first work's outliner) | 002 |
 | `/projects/[slug]/works` | Works & series manager (create, order, kinds, anthologies) | 002 |

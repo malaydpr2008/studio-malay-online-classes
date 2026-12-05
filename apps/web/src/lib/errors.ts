@@ -1,4 +1,4 @@
-// One error shape for every API failure (docs/13-api.md §5).
+// One error shape for every API failure (docs/13-api.md §5; contracts/api.md §1).
 export type ApiErrorType =
   | "validation_error"
   | "domain_error"
@@ -39,4 +39,25 @@ function defaultType(status: number): ApiErrorType {
   if (status === 409) return "revision_conflict";
   if (status === 429) return "rate_limited";
   return "server_error";
+}
+
+/** No response at all (fetch rejected): status 0, type `network_error`. */
+export function networkError(): ApiError {
+  return new ApiError(0, { type: "network_error", code: "network_error" });
+}
+
+/** 401: no session, or only half signed in (two-step code still pending). */
+export function isNotAuthenticated(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 401;
+}
+
+/** 403 `mfa_setup_required`: signed in, but two-step sign-in is not set up yet (Clarification Q1). */
+export function isMfaSetupRequired(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 403 && error.code === "mfa_setup_required";
+}
+
+/** First server message for a form field (contracts/ui.md §0 Forms), if any. */
+export function fieldError(error: unknown, name: string): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  return error.fields[name]?.[0];
 }

@@ -24,6 +24,8 @@
   --canon-draft: #6f6a61;
   --canon-alternate: #6a3d8f;
   --canon-retired: #7a7468;
+  --on-accent: #ffffff;
+  --scrim: #1f1b16;
   color-scheme: light;
 }
 
@@ -47,6 +49,8 @@
   --canon-draft: #6b5e4e;
   --canon-alternate: #633a85;
   --canon-retired: #6e6150;
+  --on-accent: #fffdf8;
+  --scrim: #33281c;
   color-scheme: light;
 }
 
@@ -70,5 +74,7 @@
   --canon-draft: #a39d93;
   --canon-alternate: #c19be6;
   --canon-retired: #8f8a82;
+  --on-accent: #141518;
+  --scrim: #000000;
   color-scheme: dark;
 }

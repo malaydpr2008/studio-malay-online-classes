@@ -7,3 +7,4 @@ from .base import *  # noqa: F403
 
 DEBUG = False
 SERVE_API_SCHEMA = True
+HEADLESS_SERVE_SPECIFICATION = True

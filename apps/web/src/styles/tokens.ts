@@ -23,6 +23,8 @@ export const TOKEN_NAMES = [
   "canon-draft",
   "canon-alternate",
   "canon-retired",
+  "on-accent",
+  "scrim",
 ] as const;
 export type TokenName = (typeof TOKEN_NAMES)[number];
 
@@ -47,6 +49,8 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     "canon-draft": "#6f6a61",
     "canon-alternate": "#6a3d8f",
     "canon-retired": "#7a7468",
+    "on-accent": "#ffffff",
+    scrim: "#1f1b16",
   },
   sepia: {
     "bg-canvas": "#eadfc8",
@@ -68,6 +72,8 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     "canon-draft": "#6b5e4e",
     "canon-alternate": "#633a85",
     "canon-retired": "#6e6150",
+    "on-accent": "#fffdf8",
+    scrim: "#33281c",
   },
   dark: {
     "bg-canvas": "#141518",
@@ -89,6 +95,8 @@ export const TOKENS: Record<Theme, Record<TokenName, string>> = {
     "canon-draft": "#a39d93",
     "canon-alternate": "#c19be6",
     "canon-retired": "#8f8a82",
+    "on-accent": "#141518",
+    scrim: "#000000",
   },
 };
 
@@ -108,6 +116,21 @@ export const UI_PAIRS: ReadonlyArray<readonly [TokenName, TokenName]> = TOKEN_NA
     name.startsWith("conflict-") ||
     name.startsWith("canon-"),
 ).flatMap((fg) => (["bg-paper", "bg-panel"] as const).map((bg) => [fg, bg] as const));
+
+/**
+ * Text and icons on filled buttons: WCAG 2.2 AA normal text (4.5:1)
+ * (docs/guides/03-frontend-playbook.md §2.1 step 3; ADR-0014 decision 3). `scrim` has no pair.
+ */
+export const FILL_PAIRS: ReadonlyArray<readonly [TokenName, TokenName]> = [
+  ["on-accent", "accent-ink"],
+  ["on-accent", "conflict-error"],
+];
+
+/**
+ * TOTP QR codes stay black on white in every theme, or phone scanners fail
+ * (specs/001-accounts-universe-workspace/contracts/ui.md §0).
+ */
+export const QR_COLORS = { dark: "#000000", light: "#ffffff" } as const;
 
 export function relativeLuminance(hex: string): number {
   const value = hex.replace("#", "");

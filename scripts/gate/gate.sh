@@ -4,7 +4,7 @@
 #   1. clones HEAD into a work folder on local disk (uncommitted changes are NOT tested: the gate checks a commit)
 #   2. builds the pinned toolbox image (infra/docker/gate/Dockerfile)
 #   3. starts throwaway Postgres + Redis (compose.ci.yml, project studio-gate-svc)
-#   4. runs every step of scripts/gate/steps.sh in the toolbox; e2e starts the compose.ci.yml stack first
+#   4. runs every step of scripts/gate/steps.sh in the toolbox; e2e starts and seeds the compose.ci.yml stack first
 #   5. prints a summary ("GATE <sha> PASS|FAIL", read by home-cloud's hc-gate) and removes everything it started
 # Exit: 0 all passed · 1 a step failed · 2 setup error (Docker missing, clone or image build failed, interrupted).
 # Logs: .gate/logs/<step>.log in the repo (hc-gate copies them from there).
@@ -109,6 +109,7 @@ for entry in "${GATE_STEPS[@]}"; do
     else
       echo "gate: e2e (starting the CI stack; this is the slow step)"
       if ( cd "$WORK" && APP_VERSION="$SHA" timeout 1800 bash -c "$GATE_E2E_UP" ) >>"$log" 2>&1 \
+        && ( cd "$WORK" && APP_VERSION="$SHA" timeout 600 bash -c "${GATE_E2E_SEED:-true}" ) >>"$log" 2>&1 \
         && BOX_NET="$E2E_NET" box "$log" "timeout 1800 bash -c '$cmd'"; then
         result=PASS
       else
@@ -138,4 +139,15 @@ for i in "${!NAMES[@]}"; do
   [ "${RESULTS[$i]}" = FAIL ] && note="   (see .gate/logs/${NAMES[$i]}.log)"
   printf '  %-4s  %-16s %8s%s\n' "${RESULTS[$i]}" "${NAMES[$i]}" "$(fmt "${TIMES[$i]}")" "$note"
 done
+# On GitHub the .gate/logs files are gone with the runner, so print the end of each failed step's log.
+# The workflow has no secrets; these logs hold only test output (E2E accounts are public test fixtures).
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  for i in "${!NAMES[@]}"; do
+    [ "${RESULTS[$i]}" = FAIL ] || continue
+    echo "::group::.gate/logs/${NAMES[$i]}.log (health polls dropped, first 4000 lines)"
+    grep -v -E 'GET /(api/v1/health/|healthz) ' ".gate/logs/${NAMES[$i]}.log" 2>/dev/null | head -n 4000 \
+      || echo "(log missing)"
+    echo "::endgroup::"
+  done
+fi
 exit "$failed"

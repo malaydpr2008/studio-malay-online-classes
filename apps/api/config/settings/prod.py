@@ -1,7 +1,15 @@
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import ALLOWED_HOSTS, DATABASES, EMAIL_BACKEND, SECRET_KEY, env
+from .base import (
+    ALLOWED_HOSTS,
+    DATABASES,
+    EMAIL_BACKEND,
+    ENABLE_ADMIN,
+    MFA_ENCRYPTION_KEY,
+    SECRET_KEY,
+    env,
+)
 from .guards import production_settings_errors
 
 DEBUG = env.bool("DJANGO_DEBUG", default=False)
@@ -20,6 +28,8 @@ _errors = production_settings_errors(
     allowed_hosts=ALLOWED_HOSTS,
     database_options=DATABASES["default"].get("OPTIONS", {}),
     email_backend=EMAIL_BACKEND,
+    enable_admin=ENABLE_ADMIN,
+    mfa_encryption_key=MFA_ENCRYPTION_KEY,
 )
 if _errors:
     raise ImproperlyConfigured("Unsafe production settings:\n- " + "\n- ".join(_errors))

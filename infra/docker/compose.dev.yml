@@ -9,13 +9,19 @@ name: studio-dev
 x-api-env: &api-env
   DJANGO_SETTINGS_MODULE: config.settings.dev
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-not-secret-0123456789-abcdefghijklmnopqrstuvwxyz-dev}
+  # public dev-only key (production refuses it): encrypts TOTP secrets at rest (research R5, contracts/env.md)
+  MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-zMmY8AcNqvRV4k_e78__IambUU9zqx-3oaC_A5AS7fQ=}
   DJANGO_ALLOWED_HOSTS: "*"
   DATABASE_URL: postgres://studio:studio@postgres:5432/studio_db
   CACHE_URL: redis://redis:6379/3
   CELERY_BROKER_URL: redis://redis:6379/4
   EMAIL_URL: smtp://mailpit:1025
   APP_VERSION: dev
+  # reset-password links; `just dev-up` sets it to the dev VM's URL
   SITE_URL: ${SITE_URL:-http://localhost:8180}
+  ALLOW_SIGNUPS: "false"
+  # read-only Django admin for debugging, dev only (prod refuses it: research R12 of Slice 001)
+  ENABLE_ADMIN: "true"
   # the dev VM gets no file events from the host share: the API reloader must poll
   WATCHFILES_FORCE_POLLING: "true"
 
@@ -57,7 +63,8 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
-    mem_limit: 1200m
+    # Dev only: compiling the 001 pages under E2E reached ~1 GiB and was OOM-killed at 1200m (2026-12-04). Prod budget unaffected.
+    mem_limit: 2048m
 
   api:
     user: "0:0"
@@ -86,7 +93,8 @@ services:
       context: ../../apps/api
       target: dev
     environment: *api-env
-    command: ["celery", "-A", "config", "worker", "-l", "INFO", "-c", "1"]
+    # -B: Celery beat runs inside the worker (nightly trash purge); schedule file off the shared folder
+    command: ["celery", "-A", "config", "worker", "-B", "-s", "/tmp/celerybeat-schedule", "-l", "INFO", "-c", "1"]
     volumes:
       - ../../apps/api:/app
     depends_on:

@@ -6,6 +6,8 @@ name: studio-ci
 x-api-env: &api-env
   DJANGO_SETTINGS_MODULE: config.settings.ci
   DJANGO_SECRET_KEY: ${CI_DJANGO_SECRET_KEY:-ci-only-not-secret-0123456789-abcdefghijklmnopqrstuvwxyz}
+  # public CI-only key (production refuses it)
+  MFA_ENCRYPTION_KEY: ${CI_MFA_ENCRYPTION_KEY:-N7KJHlSmdo6zIH1T3iIHd6n5M6RLizsu83cn6OKLw-A=}
   # caddy: the gate's browser tests reach the stack by service name on its network
   DJANGO_ALLOWED_HOSTS: api,caddy,localhost,127.0.0.1
   DATABASE_URL: postgres://studio:studio@postgres:5432/studio_db
@@ -13,7 +15,10 @@ x-api-env: &api-env
   CELERY_BROKER_URL: redis://redis:6379/4
   EMAIL_URL: smtp://mailpit:1025
   APP_VERSION: ${APP_VERSION:-ci}
+  # reset-password links point where the gate's browser reaches the stack
   SITE_URL: http://caddy
+  ALLOW_SIGNUPS: "false"
+  ENABLE_ADMIN: "false"
 
 services:
   postgres:
@@ -75,7 +80,8 @@ services:
   worker:
     image: studio-api:ci
     environment: *api-env
-    command: ["celery", "-A", "config", "worker", "-l", "INFO", "-c", "1"]
+    # -B: Celery beat runs inside the worker (as in prod, Slice 012)
+    command: ["celery", "-A", "config", "worker", "-B", "-s", "/tmp/celerybeat-schedule", "-l", "INFO", "-c", "1"]
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }

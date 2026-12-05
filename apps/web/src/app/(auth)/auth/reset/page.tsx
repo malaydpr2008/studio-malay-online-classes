@@ -1,0 +1,13 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ResetFlow } from "@/features/auth";
+
+export const metadata: Metadata = { title: "Reset your password · Story Studio" };
+
+export default function ResetPage() {
+  return (
+    <Suspense>
+      <ResetFlow />
+    </Suspense>
+  );
+}

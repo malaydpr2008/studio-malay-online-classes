@@ -31,7 +31,7 @@ The JSON is standard ProseMirror/TipTap: `{"type": "doc", "content": [ ...blocks
 | `smallCaps` | — | Exported as small caps. |
 | `dialogue` | `speakerId: uuid \| null` | Optional speaker tag over a quoted line. Never changes how the prose looks in the editor except a subtle underline when "Show speaker tags" is on. Feeds the comic extractor. |
 | `lang` | `lang: string` (BCP-47) | Text in another language (e.g. a Hindi phrase inside English prose). Drives font choice and hyphenation in exports. |
-| `link` | `href: string` | Only in notes/descriptions. `href` must be `http(s)://` or `studio://entity/<uuid>`. Never in scene prose exports. |
+| `link` | `href: string` | Only in notes/descriptions. `href` must be `http(s)://` or `studio://entity/<uuid>`. Never in scene prose exports. TipTap's `link` extension must be configured **not** to send `target` or `rel` (the server schema allows only `href`; extra attrs fail `richtext_invalid`). Set this up in Slice 003. |
 | `authorComment` | `commentId: uuid` | **Reserved** for Slice 013 (Collaboration). Reject until then. |
 
 ## 2. Plain-text projection (`to_plain_text(doc) -> str`)
